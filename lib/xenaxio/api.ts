@@ -753,6 +753,9 @@ export interface TemplateProblem {
   locale?: TemplateLocale;
   field: "subject" | "html" | "text" | "layout" | "sample" | "variables";
   expression?: string;
+  /** What is wrong, translated here (emailApi.problem_<code>); `message` is the platform's English text. */
+  code?: string;
+  params?: Record<string, string | number>;
   message: string;
 }
 

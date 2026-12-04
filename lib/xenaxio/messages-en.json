@@ -4708,6 +4708,20 @@
     "tab_usage": "Usage",
     "usage_today": "Today {today} of {limit} messages",
     "usage_limit_note": "The daily limit protects the shared sending addresses; for more, contact the operator. The day counts in UTC.",
-    "usage_days": "Last 30 days: {total} messages"
+    "usage_days": "Last 30 days: {total} messages",
+    "problem_empty": "Empty placeholder {{ }}.",
+    "problem_unclosed": "“{{” is not closed with “}}”.",
+    "problem_syntax": "The expression is incomplete or wrong.",
+    "problem_unknown_function": "Unknown function {name}().",
+    "problem_unknown_layout_name": "Unknown name {name}. The layout knows: {known}.",
+    "problem_format_number_args": "Write format_number(value) or format_number(value, decimals).",
+    "problem_format_number_whole": "format_number() must be the whole placeholder, e.g. {{format_number(order.total, 2)}}.",
+    "problem_format_number_value": "format_number() needs a number.",
+    "problem_format_number_decimals": "Decimals: a whole number from 0 to 6.",
+    "problem_eval": "The expression does not fit the example data.",
+    "problem_layout_content": "The layout needs {{content}}: the place of the message.",
+    "problem_sample_too_large": "The example data may have at most {kb} KB.",
+    "problem_sample_missing": "The example data has no {name}.",
+    "problem_locale_missing": "No text in this language."
   }
 }

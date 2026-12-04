@@ -92,6 +92,7 @@ describe("Templates (step 154, part D)", () => {
     fireEvent.change(within(editor).getByDisplayValue("<p>Hallo {{customer.name}}</p>"), { target: { value: "<p>{{customer.}}</p>" } });
     fireEvent.click(within(editor).getByText("Speichern"));
     await waitFor(() => expect(mocks.updateEmailTemplate).toHaveBeenCalledWith("t1", expect.objectContaining({ key: "invoice", texts: { de: { subject: "Rechnung {{number}}", html: "<p>{{customer.}}</p>", text: null } } })));
+    // Without a code (an older platform) the platform's own text is shown.
     expect((await screen.findByTestId("template-problems")).textContent).toContain("DE · HTML · {{customer.}}: a name is expected");
 
     mocks.updateEmailTemplate.mockResolvedValueOnce(invoice);
@@ -147,7 +148,7 @@ describe("Templates (step 154, part D)", () => {
 
   it("the layout: open state on the platform, start from the default, problems, saved, back to the default", async () => {
     mocks.setEmailLayout
-      .mockRejectedValueOnce(new XenaxioApiError(422, "template_invalid", { problems: [{ field: "layout", expression: "content", message: "the layout needs {{content}}" }] }))
+      .mockRejectedValueOnce(new XenaxioApiError(422, "template_invalid", { problems: [{ field: "layout", expression: "content", code: "layout_content", message: "the layout needs {{content}}" }] }))
       .mockResolvedValueOnce({ html: "<div>{{content}}</div>", default: "<div>{{content}}</div>" })
       .mockResolvedValueOnce({ html: null, default: "<div>{{content}}</div>" });
     render(<Templates />);
@@ -159,7 +160,7 @@ describe("Templates (step 154, part D)", () => {
     const area = within(layout).getByPlaceholderText(/Leer: Standard-Layout/) as HTMLTextAreaElement;
     fireEvent.change(area, { target: { value: "<div>{{subject}}</div>" } });
     fireEvent.click(within(layout).getByText("Layout speichern"));
-    expect((await within(layout).findByTestId("template-problems")).textContent).toContain("Layout · {{content}}: the layout needs {{content}}");
+    expect((await within(layout).findByTestId("template-problems")).textContent).toContain("Layout · {{content}}: Das Layout braucht {{content}}: die Stelle der Nachricht.");
     fireEvent.click(within(layout).getByText("Standard als Ausgangspunkt"));
     expect(area.value).toBe("<div>{{content}}</div>");
     fireEvent.click(within(layout).getByText("Layout speichern"));
@@ -168,6 +169,25 @@ describe("Templates (step 154, part D)", () => {
     fireEvent.click(within(layout).getByText("Standard wiederherstellen"));
     await waitFor(() => expect(mocks.setEmailLayout).toHaveBeenLastCalledWith(null));
     await waitFor(() => expect(layout.textContent).toContain("Standard: Logo und Farbe der Firma"));
+  });
+
+  it("reasons come in the person's language by their code, with their values", async () => {
+    mocks.previewEmailTemplate.mockResolvedValue({
+      problems: [
+        { locale: "de", field: "html", expression: "shout(x)", code: "unknown_function", params: { name: "shout" }, message: "unknown function shout()" },
+        { locale: "de", field: "html", expression: "customer.", code: "syntax", message: 'expected a name after "." but found end of expression' },
+        { locale: "de", field: "subject", expression: "format_number(total) + 1", code: "format_number_whole", message: "format_number() must be the whole placeholder" },
+      ],
+      rendered: null,
+      variables: [],
+    });
+    render(<Templates />);
+    fireEvent.click(within(await screen.findByTestId("template")).getByText("Bearbeiten"));
+    const list = await screen.findByTestId("template-problems", undefined, { timeout: 2000 });
+    expect(list.textContent).toContain("DE · HTML · {{shout(x)}}: Unbekannte Funktion shout().");
+    expect(list.textContent).toContain("DE · HTML · {{customer.}}: Der Ausdruck ist unvollständig oder fehlerhaft.");
+    expect(list.textContent).toContain("format_number() muss allein im Platzhalter stehen, z. B. {{format_number(bestellung.summe, 2)}}.");
+    expect(list.textContent).not.toContain("expected a name");
   });
 
   it("removes a template after a confirmation", async () => {

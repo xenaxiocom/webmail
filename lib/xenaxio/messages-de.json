@@ -4708,6 +4708,20 @@
     "tab_usage": "Nutzung",
     "usage_today": "Heute {today} von {limit} Nachrichten",
     "usage_limit_note": "Das Tageslimit schützt die gemeinsamen Absender-Adressen; für mehr wenden Sie sich an den Betreiber. Der Tag zählt nach UTC.",
-    "usage_days": "Letzte 30 Tage: {total} Nachrichten"
+    "usage_days": "Letzte 30 Tage: {total} Nachrichten",
+    "problem_empty": "Leerer Platzhalter {{ }}.",
+    "problem_unclosed": "„{{“ wird nicht mit „}}“ geschlossen.",
+    "problem_syntax": "Der Ausdruck ist unvollständig oder fehlerhaft.",
+    "problem_unknown_function": "Unbekannte Funktion {name}().",
+    "problem_unknown_layout_name": "Unbekannter Name {name}. Im Layout gibt es: {known}.",
+    "problem_format_number_args": "So geht es: format_number(Wert) oder format_number(Wert, Nachkommastellen).",
+    "problem_format_number_whole": "format_number() muss allein im Platzhalter stehen, z. B. {{format_number(bestellung.summe, 2)}}.",
+    "problem_format_number_value": "format_number() braucht eine Zahl.",
+    "problem_format_number_decimals": "Nachkommastellen: eine ganze Zahl von 0 bis 6.",
+    "problem_eval": "Der Ausdruck passt nicht zu den Beispieldaten.",
+    "problem_layout_content": "Das Layout braucht {{content}}: die Stelle der Nachricht.",
+    "problem_sample_too_large": "Die Beispieldaten dürfen höchstens {kb} KB groß sein.",
+    "problem_sample_missing": "In den Beispieldaten fehlt {name}.",
+    "problem_locale_missing": "Kein Text in dieser Sprache."
   }
 }

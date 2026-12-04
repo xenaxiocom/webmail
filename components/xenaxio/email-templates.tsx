@@ -155,6 +155,14 @@ export function Templates() {
   );
 }
 
+/** The reason in the person's language by its code; the platform's English text if the code is unknown here. */
+function problemText(t: (key: string, values?: Record<string, string | number>) => string, p: TemplateProblem): string {
+  if (!p.code) return p.message;
+  const key = `emailApi.problem_${p.code}`;
+  const text = t(key, p.params);
+  return text === key ? p.message : text;
+}
+
 function ProblemList({ problems }: { problems: TemplateProblem[] }) {
   const t = useXT();
   if (problems.length === 0) return null;
@@ -164,7 +172,7 @@ function ProblemList({ problems }: { problems: TemplateProblem[] }) {
         <li key={i}>
           {p.locale ? `${p.locale.toUpperCase()} · ` : ""}
           {t(`emailApi.template_field_${p.field}`)}
-          {p.expression !== undefined ? ` · {{${p.expression}}}` : ""}: {p.message}
+          {p.expression !== undefined ? ` · {{${p.expression}}}` : ""}: {problemText(t, p)}
         </li>
       ))}
     </ul>
