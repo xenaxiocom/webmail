@@ -4602,6 +4602,15 @@
     "reason_manual": "Von Hand eingetragen",
     "remove": "Von der Liste nehmen",
     "remove_text": "Wieder an {address} senden?",
-    "more": "Mehr laden"
+    "more": "Mehr laden",
+    "smtp_title": "SMTP",
+    "smtp_intro": "Für Programme, die nur per SMTP senden können (WordPress, Shopsysteme, Drucker): Derselbe Schlüssel ist das Passwort. Es gelten dieselben Prüfungen wie über HTTP: Absender, Sperrliste und Tageslimit.",
+    "smtp_server": "Server",
+    "smtp_port_tls": "Port (SSL/TLS)",
+    "smtp_port_starttls": "Port (STARTTLS)",
+    "smtp_login": "Benutzername",
+    "smtp_password": "Passwort",
+    "smtp_password_value": "Ihr API-Schlüssel",
+    "created_smtp": "Für SMTP: Benutzername „{login}“, dieser Schlüssel als Passwort."
   }
 }

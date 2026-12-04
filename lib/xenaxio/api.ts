@@ -648,10 +648,19 @@ export interface ApiSender {
   allowed: boolean;
 }
 
+/** Step 155: SMTP for programs; the login is "api", the password the key. */
+export interface ApiSmtp {
+  host: string;
+  portTls: number | null;
+  portStarttls: number | null;
+  login: string;
+}
+
 export interface EmailApiOverview {
   keys: ApiKey[];
   senders: ApiSender[];
   usage: { today: number; dailyLimit: number };
+  smtp?: ApiSmtp | null;
 }
 
 export interface NewApiKey {

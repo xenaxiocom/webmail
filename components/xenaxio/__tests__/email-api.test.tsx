@@ -127,6 +127,28 @@ describe("EmailApiView (step 154)", () => {
     expect(screen.getByText("Als CSV herunterladen").getAttribute("href")).toContain("/api/admin/email-api/suppressions.csv");
   });
 
+  it("shows the SMTP settings when the platform offers them (step 155)", async () => {
+    mocks.emailApi.mockResolvedValue({ ...overview, smtp: { host: "mail.xenaxio.com", portTls: 2465, portStarttls: 2587, login: "api" } });
+    mocks.createApiKey.mockResolvedValue({ key: "xen_api_SECRET", info: website });
+    render(<EmailApiView />);
+    const box = await screen.findByTestId("email-api-smtp");
+    expect(box.textContent).toContain("mail.xenaxio.com");
+    expect(box.textContent).toContain("Port (SSL/TLS)2465");
+    expect(box.textContent).toContain("Port (STARTTLS)2587");
+    expect(box.textContent).toContain("Benutzernameapi");
+    expect(box.textContent).toContain("PasswortIhr API-Schlüssel");
+    fireEvent.change(screen.getByPlaceholderText("z. B. Website"), { target: { value: "WP" } });
+    fireEvent.change(screen.getByLabelText("Sendet aus"), { target: { value: "shared:s1" } });
+    fireEvent.click(screen.getByText("Schlüssel erstellen"));
+    expect((await screen.findByTestId("email-api-new-key")).textContent).toContain("Für SMTP: Benutzername „api“, dieser Schlüssel als Passwort.");
+  });
+
+  it("without SMTP on the platform there is no SMTP block", async () => {
+    render(<EmailApiView />);
+    await screen.findByText("Website");
+    expect(screen.queryByTestId("email-api-smtp")).toBeNull();
+  });
+
   it("opens on the tab saved before", async () => {
     mocks.stored = { tab: "suppressions" };
     render(<EmailApiView />);

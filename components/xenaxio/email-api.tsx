@@ -12,7 +12,7 @@ import { CopyButton } from "@/components/xenaxio/copy-button";
 import { Notice, Spinner } from "@/components/xenaxio/ui";
 import { withBasePath } from "@/lib/browser-navigation";
 import { cn } from "@/lib/utils";
-import { type ApiKey, type EmailApiOverview, type EmailSuppression, errorText, type NewApiKey, suppressionQuery, xenaxio } from "@/lib/xenaxio/api";
+import { type ApiKey, type ApiSmtp, type EmailApiOverview, type EmailSuppression, errorText, type NewApiKey, suppressionQuery, xenaxio } from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { useViewPrefs } from "@/lib/xenaxio/view-prefs";
 
@@ -131,6 +131,7 @@ function Keys() {
             <CopyButton value={created.key} />
           </div>
           <p className="text-xs text-muted-foreground">{t("emailApi.created_once")}</p>
+          {data.smtp && <p className="text-xs text-muted-foreground">{t("emailApi.created_smtp", { login: data.smtp.login })}</p>}
           <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">{`curl -X POST ${typeof window === "undefined" ? "" : window.location.origin}/api/v1/emails \\
   -H "Authorization: Bearer ${created.key.slice(0, 12)}…" \\
   -H "Content-Type: application/json" \\
@@ -140,6 +141,8 @@ function Keys() {
           </Button>
         </div>
       )}
+
+      {data.smtp && <SmtpSettings smtp={data.smtp} />}
 
       <form onSubmit={create} className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
         <label className="space-y-1 text-xs font-medium">
@@ -364,5 +367,34 @@ function Suppressions() {
         confirmText={t("emailApi.remove")}
       />
     </div>
+  );
+}
+
+/** Step 155: programs that only speak SMTP sign in with "api" and the key. */
+function SmtpSettings({ smtp }: { smtp: ApiSmtp }) {
+  const t = useXT();
+  const rows: [string, string, boolean][] = [
+    [t("emailApi.smtp_server"), smtp.host, true],
+    ...(smtp.portTls ? ([[t("emailApi.smtp_port_tls"), String(smtp.portTls), false]] as [string, string, boolean][]) : []),
+    ...(smtp.portStarttls ? ([[t("emailApi.smtp_port_starttls"), String(smtp.portStarttls), false]] as [string, string, boolean][]) : []),
+    [t("emailApi.smtp_login"), smtp.login, true],
+    [t("emailApi.smtp_password"), t("emailApi.smtp_password_value"), false],
+  ];
+  return (
+    <section className="space-y-2 rounded-lg border border-border bg-card p-4" data-testid="email-api-smtp">
+      <h2 className="text-sm font-medium">{t("emailApi.smtp_title")}</h2>
+      <p className="text-xs text-muted-foreground">{t("emailApi.smtp_intro")}</p>
+      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 text-sm">
+        {rows.map(([label, value, copy]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="flex items-center gap-2">
+              <span className={copy ? "font-mono" : undefined}>{value}</span>
+              {copy && <CopyButton value={value} />}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
