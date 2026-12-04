@@ -4681,7 +4681,7 @@
     "template_use_layout": "In the company layout (logo and colour)",
     "template_sample": "Example data (JSON) for the preview and the test mail",
     "template_sample_invalid": "Not a valid JSON object.",
-    "template_syntax": "Placeholders: {{name}}, {{customer.name}}, {{round(total, 2)}}, {{upper(code)}}, {{coalesce(greeting, \"Hello\")}}. {{company.name}} is your company's name and need not be sent.",
+    "template_syntax": "Placeholders: {{name}}, {{customer.name}}, {{format_number(total, 2)}} (a number in the language’s format, e.g. 1,234.50; stands alone in its placeholder), {{upper(code)}}, {{coalesce(greeting, \"Hello\")}}. {{company.name}} is your company's name and need not be sent.",
     "template_preview": "Preview",
     "template_preview_none": "No preview: see the notes above.",
     "template_variables": "The program sends: {names}",

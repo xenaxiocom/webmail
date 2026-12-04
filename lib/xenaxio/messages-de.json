@@ -4681,7 +4681,7 @@
     "template_use_layout": "Im Layout der Firma (Logo und Farbe)",
     "template_sample": "Beispieldaten (JSON) für Vorschau und Testmail",
     "template_sample_invalid": "Kein gültiges JSON-Objekt.",
-    "template_syntax": "Platzhalter: {{name}}, {{kunde.name}}, {{round(summe, 2)}}, {{upper(code)}}, {{coalesce(anrede, \"Hallo\")}}. {{company.name}} ist der Name Ihrer Firma und muss nicht gesendet werden.",
+    "template_syntax": "Platzhalter: {{name}}, {{kunde.name}}, {{format_number(summe, 2)}} (Zahl im Format der Sprache, z. B. 1.234,50; steht allein im Platzhalter), {{upper(code)}}, {{coalesce(anrede, \"Hallo\")}}. {{company.name}} ist der Name Ihrer Firma und muss nicht gesendet werden.",
     "template_preview": "Vorschau",
     "template_preview_none": "Keine Vorschau: siehe die Hinweise oben.",
     "template_variables": "Das Programm sendet: {names}",
