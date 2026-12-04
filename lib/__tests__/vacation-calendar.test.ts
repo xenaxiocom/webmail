@@ -179,7 +179,7 @@ describe('syncVacationBlock', () => {
 
 describe('the sync scheduler', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: NOW });
     resetVacationCalendarSync();
     useSettingsStore.setState({ vacationBlockCalendar: true, vacationCalendarBlocks: {} });
   });
@@ -277,7 +277,8 @@ describe('resolveBlockSetting', () => {
 
 describe('the sync scheduler with several accounts', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    // The test's clock, not today's: a vacation already running is kept (the dates are fixed).
+    vi.useFakeTimers({ now: NOW });
     resetVacationCalendarSync();
     useSettingsStore.setState({ vacationBlockCalendar: true, vacationCalendarBlocks: {} });
   });

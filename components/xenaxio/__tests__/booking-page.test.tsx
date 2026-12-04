@@ -192,7 +192,9 @@ describe("step 56: public booking page", () => {
     api.request.mockResolvedValue({ status: "requested", proposals: ["2026-12-01T09:00:00.000Z"] });
     render(<BookingPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Wunschtermin anfragen" }));
-    fireEvent.change(screen.getByLabelText("Datum, Vorschlag 1"), { target: { value: "2026-12-01" } });
+    // A day ahead of today: a proposal in the past is not taken.
+    const day = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+    fireEvent.change(screen.getByLabelText("Datum, Vorschlag 1"), { target: { value: day } });
     fireEvent.change(screen.getByLabelText("Uhrzeit, Vorschlag 1"), { target: { value: "10:00" } });
     fireEvent.change(screen.getByLabelText(/^(Vor- und Nachname|First and last name)/), { target: { value: "Max" } });
     fireEvent.change(screen.getByLabelText(/^E-Mail/), { target: { value: "max@example.com" } });
