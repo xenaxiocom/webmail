@@ -663,6 +663,13 @@ export interface EmailApiOverview {
   smtp?: ApiSmtp | null;
 }
 
+/** Step 154, part E: messages per day (UTC), oldest first. */
+export interface EmailApiUsage {
+  today: number;
+  dailyLimit: number;
+  days: { day: string; count: number; failed: number }[];
+}
+
 export interface NewApiKey {
   name: string;
   sharedMailboxId?: string;
@@ -1803,6 +1810,7 @@ export const xenaxio = {
     request<{ entries: WebhookDelivery[]; next: string | null }>("GET", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/deliveries${before ? `?before=${encodeURIComponent(before)}` : ""}`),
   retryWebhookDelivery: (id: string, deliveryId: string) =>
     request<WebhookDelivery>("POST", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/retry`),
+  emailApiUsage: () => request<EmailApiUsage>("GET", "/api/admin/email-api/usage"),
   emailTemplates: () => request<{ templates: EmailTemplateSummary[]; layout: { html: string | null; default: string } }>("GET", "/api/admin/email-api/templates"),
   emailTemplate: (id: string) => request<EmailTemplate>("GET", `/api/admin/email-api/templates/${encodeURIComponent(id)}`),
   createEmailTemplate: (draft: TemplateDraft) => request<EmailTemplate>("POST", "/api/admin/email-api/templates", draft),

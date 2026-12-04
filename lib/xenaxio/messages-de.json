@@ -4704,6 +4704,10 @@
     "layout_start_default": "Standard als Ausgangspunkt",
     "layout_reset": "Standard wiederherstellen",
     "layout_saved": "Layout gespeichert.",
-    "template_remove": "Entfernen"
+    "template_remove": "Entfernen",
+    "tab_usage": "Nutzung",
+    "usage_today": "Heute {today} von {limit} Nachrichten",
+    "usage_limit_note": "Das Tageslimit schützt die gemeinsamen Absender-Adressen; für mehr wenden Sie sich an den Betreiber. Der Tag zählt nach UTC.",
+    "usage_days": "Letzte 30 Tage: {total} Nachrichten"
   }
 }
