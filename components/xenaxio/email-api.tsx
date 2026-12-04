@@ -10,6 +10,7 @@ import { useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyButton } from "@/components/xenaxio/copy-button";
+import { Templates } from "@/components/xenaxio/email-templates";
 import { Webhooks } from "@/components/xenaxio/email-webhooks";
 import { Notice, Spinner } from "@/components/xenaxio/ui";
 import { withBasePath } from "@/lib/browser-navigation";
@@ -19,7 +20,7 @@ import { useXT } from "@/lib/xenaxio/i18n";
 import { useViewPrefs } from "@/lib/xenaxio/view-prefs";
 
 const field = "w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm";
-const TABS = ["keys", "webhooks", "suppressions"] as const;
+const TABS = ["keys", "webhooks", "templates", "suppressions"] as const;
 type Tab = (typeof TABS)[number];
 const LIFETIMES = ["", "30", "90", "365"] as const;
 
@@ -55,7 +56,7 @@ export function EmailApiView() {
           </button>
         ))}
       </div>
-      {prefs.tab === "keys" ? <Keys /> : prefs.tab === "webhooks" ? <Webhooks /> : <Suppressions />}
+      {prefs.tab === "keys" ? <Keys /> : prefs.tab === "webhooks" ? <Webhooks /> : prefs.tab === "templates" ? <Templates /> : <Suppressions />}
     </div>
   );
 }

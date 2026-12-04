@@ -708,6 +708,59 @@ export interface WebhookDelivery {
   body: unknown;
 }
 
+/** Step 154, part D: templates of the email API. */
+export type TemplateLocale = "de" | "en";
+
+export interface TemplateText {
+  subject: string;
+  html: string;
+  /** null: made from the HTML. */
+  text: string | null;
+}
+
+export interface EmailTemplateSummary {
+  id: string;
+  key: string;
+  name: string;
+  locales: TemplateLocale[];
+  variables: string[];
+  useLayout: boolean;
+  updatedAt: string;
+}
+
+export interface EmailTemplate extends EmailTemplateSummary {
+  texts: Partial<Record<TemplateLocale, TemplateText>>;
+  sample: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface TemplateDraft {
+  key: string;
+  name: string;
+  texts: Partial<Record<TemplateLocale, TemplateText>>;
+  useLayout: boolean;
+  sample: Record<string, unknown>;
+}
+
+export interface TemplateProblem {
+  locale?: TemplateLocale;
+  field: "subject" | "html" | "text" | "layout" | "sample" | "variables";
+  expression?: string;
+  message: string;
+}
+
+export interface TemplatePreview {
+  problems: TemplateProblem[];
+  rendered: { locale: TemplateLocale; subject: string; html: string; text: string } | null;
+  variables: string[];
+}
+
+/** The problems a refused template or layout came back with. */
+export function templateProblems(err: unknown): TemplateProblem[] {
+  const problems = err instanceof XenaxioApiError ? err.details?.problems : undefined;
+  return Array.isArray(problems) ? (problems as TemplateProblem[]) : [];
+}
+
 export function suppressionQuery(f: { q?: string; before?: string }): string {
   const q = new URLSearchParams();
   if (f.q) q.set("q", f.q);
@@ -1750,6 +1803,16 @@ export const xenaxio = {
     request<{ entries: WebhookDelivery[]; next: string | null }>("GET", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/deliveries${before ? `?before=${encodeURIComponent(before)}` : ""}`),
   retryWebhookDelivery: (id: string, deliveryId: string) =>
     request<WebhookDelivery>("POST", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/retry`),
+  emailTemplates: () => request<{ templates: EmailTemplateSummary[]; layout: { html: string | null; default: string } }>("GET", "/api/admin/email-api/templates"),
+  emailTemplate: (id: string) => request<EmailTemplate>("GET", `/api/admin/email-api/templates/${encodeURIComponent(id)}`),
+  createEmailTemplate: (draft: TemplateDraft) => request<EmailTemplate>("POST", "/api/admin/email-api/templates", draft),
+  updateEmailTemplate: (id: string, draft: TemplateDraft) => request<EmailTemplate>("PUT", `/api/admin/email-api/templates/${encodeURIComponent(id)}`, draft),
+  removeEmailTemplate: (id: string) => request<void>("DELETE", `/api/admin/email-api/templates/${encodeURIComponent(id)}`),
+  previewEmailTemplate: (draft: Omit<TemplateDraft, "key" | "name"> & { locale?: TemplateLocale; layout?: string | null }) =>
+    request<TemplatePreview>("POST", "/api/admin/email-api/templates/preview", draft),
+  testEmailTemplate: (draft: Omit<TemplateDraft, "key" | "name"> & { locale?: TemplateLocale; sender?: { kind: "shared" | "user"; id: string } }) =>
+    request<{ to: string; from: string }>("POST", "/api/admin/email-api/templates/test", draft),
+  setEmailLayout: (html: string | null) => request<{ html: string | null; default: string }>("PUT", "/api/admin/email-api/layout", { html }),
   suppressions: (f: { q?: string; before?: string }) => request<{ entries: EmailSuppression[]; next: string | null }>("GET", `/api/admin/email-api/suppressions${suppressionQuery(f)}`),
   addSuppression: (address: string) => request<EmailSuppression>("POST", "/api/admin/email-api/suppressions", { address }),
   removeSuppression: (address: string) => request<void>("DELETE", `/api/admin/email-api/suppressions/${encodeURIComponent(address)}`),
