@@ -40,7 +40,8 @@ export function EmailApiView() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("emailApi.intro")}</p>
-      <div role="tablist" className="flex gap-1 border-b border-border">
+      {/* Five tabs do not fit a phone in one row: they wrap instead of widening the page. */}
+      <div role="tablist" className="flex flex-wrap gap-x-1 border-b border-border">
         {TABS.map((tab) => (
           <button
             key={tab}
@@ -49,7 +50,7 @@ export function EmailApiView() {
             aria-selected={prefs.tab === tab}
             onClick={() => setPrefs({ tab })}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm",
+              "-mb-px whitespace-nowrap border-b-2 px-2.5 py-2 text-sm sm:px-3",
               prefs.tab === tab ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
