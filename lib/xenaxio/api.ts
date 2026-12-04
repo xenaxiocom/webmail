@@ -678,6 +678,36 @@ export interface EmailSuppression {
   createdAt: string;
 }
 
+/** Step 154, part C: events of outgoing mail to the company's programs. */
+export const WEBHOOK_EVENTS = ["email.sent", "email.delivered", "email.deferred", "email.bounced", "email.suppressed"] as const;
+export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
+export interface EmailWebhook {
+  id: string;
+  url: string;
+  events: WebhookEvent[];
+  allMail: boolean;
+  secretHint: string;
+  createdAt: string;
+  failingSince: string | null;
+  disabledAt: string | null;
+  disabledReason: "failing" | "admin" | null;
+  recent: { delivered: number; failed: number; pending: number };
+}
+
+export interface WebhookDelivery {
+  id: string;
+  type: string;
+  status: "pending" | "delivered" | "failed" | "cancelled";
+  attempts: number;
+  createdAt: string;
+  lastAt: string | null;
+  nextAt: string | null;
+  lastStatus: number | null;
+  lastError: string | null;
+  body: unknown;
+}
+
 export function suppressionQuery(f: { q?: string; before?: string }): string {
   const q = new URLSearchParams();
   if (f.q) q.set("q", f.q);
@@ -1710,6 +1740,16 @@ export const xenaxio = {
   emailApi: () => request<EmailApiOverview>("GET", "/api/admin/email-api"),
   createApiKey: (input: NewApiKey) => request<{ key: string; info: ApiKey }>("POST", "/api/admin/email-api/keys", input),
   revokeApiKey: (id: string) => request<void>("DELETE", `/api/admin/email-api/keys/${encodeURIComponent(id)}`),
+  webhooks: () => request<{ webhooks: EmailWebhook[] }>("GET", "/api/admin/email-api/webhooks"),
+  createWebhook: (input: { url: string; events: WebhookEvent[]; allMail: boolean }) => request<{ secret: string; webhook: EmailWebhook }>("POST", "/api/admin/email-api/webhooks", input),
+  updateWebhook: (id: string, change: { events?: WebhookEvent[]; allMail?: boolean; enabled?: boolean }) =>
+    request<EmailWebhook>("PATCH", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}`, change),
+  removeWebhook: (id: string) => request<void>("DELETE", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}`),
+  testWebhook: (id: string) => request<WebhookDelivery>("POST", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/test`),
+  webhookDeliveries: (id: string, before?: string) =>
+    request<{ entries: WebhookDelivery[]; next: string | null }>("GET", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/deliveries${before ? `?before=${encodeURIComponent(before)}` : ""}`),
+  retryWebhookDelivery: (id: string, deliveryId: string) =>
+    request<WebhookDelivery>("POST", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/retry`),
   suppressions: (f: { q?: string; before?: string }) => request<{ entries: EmailSuppression[]; next: string | null }>("GET", `/api/admin/email-api/suppressions${suppressionQuery(f)}`),
   addSuppression: (address: string) => request<EmailSuppression>("POST", "/api/admin/email-api/suppressions", { address }),
   removeSuppression: (address: string) => request<void>("DELETE", `/api/admin/email-api/suppressions/${encodeURIComponent(address)}`),

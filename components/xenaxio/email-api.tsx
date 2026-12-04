@@ -2,13 +2,15 @@
 
 // Step 154, parts A and B: the email API for the company's admin — keys (shown once, then only
 // their last characters), the mailbox each key sends from, today's messages against the daily
-// limit, and the suppression list (addresses the API no longer sends to after a hard bounce).
+// limit, the webhooks (part C) and the suppression list (addresses the API no longer sends to
+// after a hard bounce).
 // The open tab is kept on the platform (rule 10); colours only from the theme (rule 11).
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyButton } from "@/components/xenaxio/copy-button";
+import { Webhooks } from "@/components/xenaxio/email-webhooks";
 import { Notice, Spinner } from "@/components/xenaxio/ui";
 import { withBasePath } from "@/lib/browser-navigation";
 import { cn } from "@/lib/utils";
@@ -17,7 +19,7 @@ import { useXT } from "@/lib/xenaxio/i18n";
 import { useViewPrefs } from "@/lib/xenaxio/view-prefs";
 
 const field = "w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm";
-const TABS = ["keys", "suppressions"] as const;
+const TABS = ["keys", "webhooks", "suppressions"] as const;
 type Tab = (typeof TABS)[number];
 const LIFETIMES = ["", "30", "90", "365"] as const;
 
@@ -53,7 +55,7 @@ export function EmailApiView() {
           </button>
         ))}
       </div>
-      {prefs.tab === "keys" ? <Keys /> : <Suppressions />}
+      {prefs.tab === "keys" ? <Keys /> : prefs.tab === "webhooks" ? <Webhooks /> : <Suppressions />}
     </div>
   );
 }
