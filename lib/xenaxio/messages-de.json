@@ -357,7 +357,11 @@
     "package_right_unknown": "Dieses Recht kennt das Paket nicht.",
     "package_group_unknown": "Eine Gruppe gibt es nicht.",
     "package_user_unknown": "Eine Person gehört nicht zur Firma.",
-    "package_model_check_failed": "Das Modell hat die Prüfung nicht bestanden ({error}): Es muss Bilder lesen und streng JSON antworten."
+    "package_model_check_failed": "Das Modell hat die Prüfung nicht bestanden ({error}): Es muss Bilder lesen und streng JSON antworten.",
+    "send_access_needed": "Diese Person hat das Senden in ihrem Namen noch nicht erlaubt (Einstellungen → Flows).",
+    "api_key_limit_reached": "Höchstens {limit} Schlüssel. Widerrufen Sie einen, den Sie nicht mehr brauchen.",
+    "api_key": "Diesen Schlüssel gibt es nicht mehr.",
+    "suppression": "Die Adresse steht nicht auf der Liste."
   },
   "login": {
     "title": "Anmelden",
@@ -459,7 +463,9 @@
     "connections": "Verbindungen",
     "connections_desc": "Externe Systeme der Firma (CRM, Buchhaltung) für Ihren Assistenten",
     "extensions": "Erweiterungen",
-    "extensions_desc": "Branchenpakete wie Xenaxio Maritime: installieren, Rechte, KI-Modell"
+    "extensions_desc": "Branchenpakete wie Xenaxio Maritime: installieren, Rechte, KI-Modell",
+    "email_api": "E-Mail-API",
+    "email_api_desc": "Schlüssel, mit denen Website, Shop oder CRM E-Mails senden, und die Sperrliste"
   },
   "domain": {
     "title": "Domains und DNS",
@@ -1461,7 +1467,9 @@
     "state_deferred": "verzögert",
     "state_failed": "nicht zugestellt",
     "state_pending": "noch kein Bericht",
-    "note": "Nur Zeit, Absender, Empfänger und Zustellung – ohne Betreff und Inhalt. Die Liste wird 90 Tage aufbewahrt. Bei einem gemeinsamen Postfach ist die Person nur bekannt, wenn per SMTP gesendet wurde."
+    "note": "Nur Zeit, Absender, Empfänger und Zustellung – ohne Betreff und Inhalt. Die Liste wird 90 Tage aufbewahrt. Bei einem gemeinsamen Postfach ist die Person nur bekannt, wenn per SMTP gesendet wurde.",
+    "channel_api": "API (Ihre Programme)",
+    "api_key": "Schlüssel: {name}"
   },
   "connect": {
     "title": "Zugriff erlauben?",
@@ -4548,5 +4556,52 @@
     "back": "Zurück zur App …",
     "invalid": "Dieser Link ist ungültig oder abgelaufen. Bitte starten Sie die Anmeldung in der App erneut.",
     "failed": "Die Firmen konnten nicht übertragen werden. Bitte versuchen Sie es erneut."
+  },
+  "emailApi": {
+    "title": "E-Mail-API",
+    "intro": "Mit einem Schlüssel senden Ihre Programme – Website, Shop, CRM – E-Mails per HTTP aus einem Ihrer Postfächer. Die Kopie liegt in „Gesendet“ dieses Postfachs; was mit jedem Empfänger passiert ist, steht unter „Ausgehende E-Mails“.",
+    "tab_keys": "Schlüssel",
+    "tab_suppressions": "Sperrliste",
+    "usage": "Heute {today} von {limit} E-Mails über die API.",
+    "name": "Name",
+    "name_placeholder": "z. B. Website",
+    "sender": "Sendet aus",
+    "sender_pick": "Postfach wählen",
+    "sender_shared": "{email} (gemeinsames Postfach)",
+    "sender_user": "{email} ({name})",
+    "sender_user_no": "{email} ({name}) – hat das Senden in ihrem Namen nicht erlaubt",
+    "sender_note": "Das Postfach einer Person nur, solange sie das Senden in ihrem Namen erlaubt (Einstellungen → Flows). Der Schlüssel darf auch von den Aliasen des Postfachs senden.",
+    "lifetime": "Gültig",
+    "days": "{days} Tage",
+    "no_expiry": "Ohne Ende",
+    "can_read": "Darf auch Status und Sperrliste lesen",
+    "create": "Schlüssel erstellen",
+    "created": "Schlüssel „{name}“ erstellt",
+    "created_once": "Kopieren Sie den Schlüssel jetzt: Er wird nur einmal angezeigt. Danach sind nur die letzten Zeichen sichtbar.",
+    "created_done": "Fertig",
+    "no_keys": "Noch keine Schlüssel.",
+    "rights": "Rechte",
+    "rights_send": "Nur senden",
+    "rights_read": "Senden und lesen",
+    "expires": "Gültig bis",
+    "last_used": "Zuletzt benutzt",
+    "never": "Nie",
+    "revoke": "Widerrufen",
+    "revoke_text": "Schlüssel „{name}“ widerrufen? Programme damit können nicht mehr senden. Das lässt sich nicht rückgängig machen.",
+    "suppressions_intro": "An diese Adressen sendet die API nicht mehr: Postfach oder Domain gibt es nicht (harter Bounce), oder Sie haben sie eingetragen. E-Mails, die Personen selbst senden, sind nicht betroffen.",
+    "search": "Suchen",
+    "add_address": "Adresse eintragen",
+    "add": "Eintragen",
+    "csv": "Als CSV herunterladen",
+    "no_suppressions": "Keine Adressen auf der Liste.",
+    "address": "Adresse",
+    "reason": "Grund",
+    "since": "Seit",
+    "reason_no_mailbox": "Postfach gibt es nicht",
+    "reason_no_domain": "Domain gibt es nicht",
+    "reason_manual": "Von Hand eingetragen",
+    "remove": "Von der Liste nehmen",
+    "remove_text": "Wieder an {address} senden?",
+    "more": "Mehr laden"
   }
 }

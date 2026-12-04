@@ -3,7 +3,7 @@
 // Workspace home: company status and, for admins, the set-up pages.
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
-import { Brain, Building, ChevronRight, FileText, Folder, Globe, Inbox, KeyRound, LayoutGrid, Mail, MessagesSquare, Palette, Puzzle, Send, Share2, ShieldCheck, Smartphone, Sparkles, Terminal, Users, Video } from "@/components/icons";
+import { Braces, Brain, Building, ChevronRight, FileText, Folder, Globe, Inbox, KeyRound, LayoutGrid, Mail, MessagesSquare, Palette, Puzzle, Send, Share2, ShieldCheck, Smartphone, Sparkles, Terminal, Users, Video } from "@/components/icons";
 import { Notice } from "@/components/xenaxio/ui";
 import { useMe, WorkspaceShell } from "@/components/xenaxio/workspace-shell";
 import { useXT } from "@/lib/xenaxio/i18n";
@@ -93,6 +93,8 @@ function Overview() {
         {isAdmin && <Tile href="/workspace/audit" icon={<FileText className="w-5 h-5" />} title={t("workspace.audit")} description={t("workspace.audit_desc")} />}
         {/* Step 153: every outgoing message of the company — who, from which address, to whom, delivered. */}
         {isAdmin && <Tile href="/workspace/outgoing" icon={<Send className="w-5 h-5" />} title={t("workspace.outgoing")} description={t("workspace.outgoing_desc")} />}
+        {/* Step 154: keys for the company's programs (website, shop, CRM) and the suppression list. */}
+        {isAdmin && <Tile href="/workspace/email-api" icon={<Braces className="w-5 h-5" />} title={t("workspace.email_api")} description={t("workspace.email_api_desc")} />}
         <Tile href="/workspace/assistant" icon={<Brain className="w-5 h-5" />} title={t("workspace.assistant")} description={t("workspace.assistant_desc")} />
         <Tile href="/workspace/menu" icon={<LayoutGrid className="w-5 h-5" />} title={t("workspace.my_menu")} description={t("workspace.my_menu_desc")} />
         <Tile href="/workspace/mail-apps" icon={<Smartphone className="w-5 h-5" />} title={t("workspace.mail_apps")} description={t("workspace.mail_apps_desc")} />

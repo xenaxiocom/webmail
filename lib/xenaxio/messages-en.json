@@ -357,7 +357,11 @@
     "package_right_unknown": "The package does not know this right.",
     "package_group_unknown": "A group does not exist.",
     "package_user_unknown": "A person is not in the company.",
-    "package_model_check_failed": "The model did not pass the check ({error}): it must read pictures and answer strict JSON."
+    "package_model_check_failed": "The model did not pass the check ({error}): it must read pictures and answer strict JSON.",
+    "send_access_needed": "This person has not allowed sending in their name yet (Settings → Flows).",
+    "api_key_limit_reached": "At most {limit} keys. Revoke one you no longer need.",
+    "api_key": "This key no longer exists.",
+    "suppression": "The address is not on the list."
   },
   "login": {
     "title": "Sign in",
@@ -459,7 +463,9 @@
     "connections": "Connections",
     "connections_desc": "The company's outside systems (CRM, accounting) for your assistant",
     "extensions": "Extensions",
-    "extensions_desc": "Industry packages like Xenaxio Maritime: install, rights, AI model"
+    "extensions_desc": "Industry packages like Xenaxio Maritime: install, rights, AI model",
+    "email_api": "Email API",
+    "email_api_desc": "Keys for your website, shop or CRM to send email, and the suppression list"
   },
   "domain": {
     "title": "Domains and DNS",
@@ -1461,7 +1467,9 @@
     "state_deferred": "delayed",
     "state_failed": "not delivered",
     "state_pending": "no report yet",
-    "note": "Only time, sender, recipients and delivery – no subject and no content. The list is kept for 90 days. For a shared mailbox the person is known only when the message was sent over SMTP."
+    "note": "Only time, sender, recipients and delivery – no subject and no content. The list is kept for 90 days. For a shared mailbox the person is known only when the message was sent over SMTP.",
+    "channel_api": "API (your programs)",
+    "api_key": "Key: {name}"
   },
   "connect": {
     "title": "Allow access?",
@@ -4548,5 +4556,52 @@
     "back": "Back to the app …",
     "invalid": "This link is invalid or has expired. Please start the sign-in in the app again.",
     "failed": "The companies could not be added. Please try again."
+  },
+  "emailApi": {
+    "title": "Email API",
+    "intro": "With a key your programs – website, shop, CRM – send email over HTTP from one of your mailboxes. The copy lands in that mailbox's Sent folder; the outcome per recipient is in \"Outgoing email\".",
+    "tab_keys": "Keys",
+    "tab_suppressions": "Suppression list",
+    "usage": "Today {today} of {limit} messages through the API.",
+    "name": "Name",
+    "name_placeholder": "e.g. Website",
+    "sender": "Sends from",
+    "sender_pick": "Choose a mailbox",
+    "sender_shared": "{email} (shared mailbox)",
+    "sender_user": "{email} ({name})",
+    "sender_user_no": "{email} ({name}) – has not allowed sending in their name",
+    "sender_note": "An employee's mailbox only while they allow sending in their name (Settings → Flows). The key may also send from the mailbox's aliases.",
+    "lifetime": "Valid",
+    "days": "{days} days",
+    "no_expiry": "No end",
+    "can_read": "May also read statuses and the suppression list",
+    "create": "Create key",
+    "created": "Key \"{name}\" created",
+    "created_once": "Copy the key now: it is shown only once. Later only its last characters are visible.",
+    "created_done": "Done",
+    "no_keys": "No keys yet.",
+    "rights": "Rights",
+    "rights_send": "Send only",
+    "rights_read": "Send and read",
+    "expires": "Valid until",
+    "last_used": "Last used",
+    "never": "Never",
+    "revoke": "Revoke",
+    "revoke_text": "Revoke key \"{name}\"? Programs using it can no longer send. This cannot be undone.",
+    "suppressions_intro": "The API no longer sends to these addresses: the mailbox or domain does not exist (hard bounce), or you added them. Email people send themselves is not affected.",
+    "search": "Search",
+    "add_address": "Add address",
+    "add": "Add",
+    "csv": "Download as CSV",
+    "no_suppressions": "No addresses on the list.",
+    "address": "Address",
+    "reason": "Reason",
+    "since": "Since",
+    "reason_no_mailbox": "Mailbox does not exist",
+    "reason_no_domain": "Domain does not exist",
+    "reason_manual": "Added by hand",
+    "remove": "Remove from list",
+    "remove_text": "Send to {address} again?",
+    "more": "Load more"
   }
 }

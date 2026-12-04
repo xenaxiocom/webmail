@@ -600,8 +600,10 @@ export interface OutgoingEntry {
   /** The login of the SMTP connection; null when sent through Xenaxio or not known. */
   login: string | null;
   user: { id: string; name: string; email: string } | null;
-  /** smtp: mail program, script or app over SMTP; xenaxio: web, assistant, MCP, flows; null: before this list existed. */
-  channel: "smtp" | "xenaxio" | null;
+  /** smtp: mail program, script or app over SMTP; xenaxio: web, assistant, MCP, flows; api: the email API (step 154); null: before this list existed. */
+  channel: "smtp" | "xenaxio" | "api" | null;
+  /** Step 154: the API key that sent it. */
+  apiKey?: { id: string; name: string };
   size: number | null;
   recipients: { address: string; state: OutgoingState; at?: string; reply?: string; reason?: OutgoingReason }[];
 }
@@ -610,7 +612,7 @@ export interface OutgoingFilter {
   userId?: string;
   sender?: string;
   recipient?: string;
-  channel?: "smtp" | "xenaxio";
+  channel?: "smtp" | "xenaxio" | "api";
   status?: "failed" | "deferred" | "pending" | "delivered";
   from?: string;
   to?: string;
@@ -620,6 +622,57 @@ export interface OutgoingFilter {
 export function outgoingQuery(f: OutgoingFilter): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "") q.set(k, String(v));
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}
+
+/** Step 154: a key of the email API (never the key itself, only its last characters). */
+export interface ApiKey {
+  id: string;
+  name: string;
+  hint: string;
+  sender: { kind: "shared" | "user"; id: string; email: string; name: string };
+  canRead: boolean;
+  createdAt: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+}
+
+/** A mailbox a key may send from; an employee's only while they allow sending in their name. */
+export interface ApiSender {
+  kind: "shared" | "user";
+  id: string;
+  email: string;
+  name: string;
+  aliases: string[];
+  allowed: boolean;
+}
+
+export interface EmailApiOverview {
+  keys: ApiKey[];
+  senders: ApiSender[];
+  usage: { today: number; dailyLimit: number };
+}
+
+export interface NewApiKey {
+  name: string;
+  sharedMailboxId?: string;
+  userId?: string;
+  canRead: boolean;
+  days: 30 | 90 | 365 | null;
+}
+
+export interface EmailSuppression {
+  address: string;
+  reason: "no_mailbox" | "no_domain" | "manual";
+  reply: string | null;
+  createdAt: string;
+}
+
+export function suppressionQuery(f: { q?: string; before?: string }): string {
+  const q = new URLSearchParams();
+  if (f.q) q.set("q", f.q);
+  if (f.before) q.set("before", f.before);
   const s = q.toString();
   return s ? `?${s}` : "";
 }
@@ -1644,6 +1697,13 @@ export const xenaxio = {
   audit: (f: AuditFilter) => request<{ entries: AuditEntry[]; next: number | null }>("GET", `/api/admin/audit${auditQuery(f)}`),
   /** Step 153: the company's outgoing mail (admin). */
   outgoing: (f: OutgoingFilter) => request<{ entries: OutgoingEntry[]; next: string | null }>("GET", `/api/admin/outgoing${outgoingQuery(f)}`),
+  /** Step 154: the email API — keys, mailboxes, usage today (admin). */
+  emailApi: () => request<EmailApiOverview>("GET", "/api/admin/email-api"),
+  createApiKey: (input: NewApiKey) => request<{ key: string; info: ApiKey }>("POST", "/api/admin/email-api/keys", input),
+  revokeApiKey: (id: string) => request<void>("DELETE", `/api/admin/email-api/keys/${encodeURIComponent(id)}`),
+  suppressions: (f: { q?: string; before?: string }) => request<{ entries: EmailSuppression[]; next: string | null }>("GET", `/api/admin/email-api/suppressions${suppressionQuery(f)}`),
+  addSuppression: (address: string) => request<EmailSuppression>("POST", "/api/admin/email-api/suppressions", { address }),
+  removeSuppression: (address: string) => request<void>("DELETE", `/api/admin/email-api/suppressions/${encodeURIComponent(address)}`),
 
   operator: {
     me: () => request<{ operator: { id: string; email: string } }>("GET", "/api/operator/me"),

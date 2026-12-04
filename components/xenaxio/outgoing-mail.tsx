@@ -15,7 +15,7 @@ import { useXT } from "@/lib/xenaxio/i18n";
 import { useViewPrefs } from "@/lib/xenaxio/view-prefs";
 
 const select = "w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm";
-const CHANNELS = ["smtp", "xenaxio"] as const;
+const CHANNELS = ["smtp", "xenaxio", "api"] as const;
 const STATUSES = ["failed", "deferred", "pending", "delivered"] as const;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -197,7 +197,11 @@ export function OutgoingMailView() {
                   <td className="max-w-[14rem] truncate px-3 py-2" title={e.sender}>
                     {e.sender}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-xs">{e.channel ? t(`outgoing.channel_${e.channel}`) : "–"}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-xs">
+                    {e.channel ? t(`outgoing.channel_${e.channel}`) : "–"}
+                    {/* Step 154: which key of the email API sent it. */}
+                    {e.apiKey && <div className="text-muted-foreground">{t("outgoing.api_key", { name: e.apiKey.name })}</div>}
+                  </td>
                   <td className="px-3 py-2">
                     <ul className="space-y-1">
                       {e.recipients.map((r) => (
