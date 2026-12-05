@@ -422,6 +422,8 @@ export interface AiAdmin {
   profiles?: { map: Partial<Record<ModelProfile, string>>; options: string[]; names: ModelProfile[] };
   /** Step 86: how audio files are transcribed (absent: not on this installation). */
   transcription?: { mode: TranscriptionMode; platformModel: string | null; customModel: string | null; ownServer?: SpeechServerSettings | null };
+  /** Step 140: translating messages in Rooms (off until switched on); XenRooms Free: characters used of the allowance. */
+  translation?: { enabled: boolean; freeChars?: number; usedChars?: number };
   users: { id: string; email: string; displayName: string; status: "active" | "disabled"; aiEnabled: boolean; tokens: number }[];
 }
 
@@ -1367,6 +1369,27 @@ export interface VoiceTranscript {
   updatedAt?: string;
 }
 
+/** Step 140: why messages cannot be translated for this person now. */
+export type TranslateUnavailable = "translation_off" | "ai_disabled" | "ai_not_configured" | "custom_model_missing" | "ai_limit_reached" | "free_limit_reached";
+
+/** Step 140: a message in the interface language. */
+export interface ChatTranslation {
+  state: "done" | "same_language";
+  /** Language of the original (ISO 639-1). */
+  source: string | null;
+  text?: string;
+  /** The message version it is for: its latest edit, else the message. */
+  version: string;
+}
+
+export interface ChatTranslatePrefs {
+  auto: boolean;
+  /** Languages never translated; null: the interface language. */
+  languages: string[] | null;
+}
+
+export type ChatTranslateResult = { eventId: string; translation: ChatTranslation } | { eventId: string; error: string };
+
 export interface VoiceLookup {
   available: boolean;
   reason?: TranscriptionUnavailable;
@@ -1495,6 +1518,13 @@ export const xenaxio = {
   lookupVoice: (mxcs: string[]) => request<VoiceLookup>("POST", "/api/chat/voice/lookup", { mxcs }),
   transcribeVoice: (body: { roomId: string; eventId: string; language?: string; again?: boolean; auto?: boolean }) =>
     request<{ mxc: string; transcript: VoiceTranscript | null }>("POST", "/api/chat/voice/transcribe", body),
+  /** Step 140: translations of messages — own settings, stored ones, translating (read as the person on the platform). */
+  chatTranslatePrefs: () => request<ChatTranslatePrefs & { available: boolean; reason?: TranslateUnavailable }>("GET", "/api/chat/translate/prefs"),
+  setChatTranslatePrefs: (change: Partial<ChatTranslatePrefs>) => request<ChatTranslatePrefs>("PUT", "/api/chat/translate/prefs", change),
+  lookupTranslations: (body: { roomId: string; target: "de" | "en"; items: { eventId: string; editId?: string }[] }) =>
+    request<{ translations: Record<string, ChatTranslation> }>("POST", "/api/chat/translate/lookup", body),
+  translateMessages: (body: { roomId: string; target: "de" | "en"; items: { eventId: string; editId?: string }[]; auto?: boolean }) =>
+    request<{ results: ChatTranslateResult[] }>("POST", "/api/chat/translate", body),
   /** Step 73: a demo company for this guest (or the one this browser already has). */
   demoStart: (locale: string) => request<Me & { portalUrl: string; demo: DemoInfo }>("POST", "/api/demo/start", { locale: locale === "de" ? "de" : "en" }),
   demoExtend: () => request<DemoInfo>("POST", "/api/demo/extend"),
@@ -1722,6 +1752,8 @@ export const xenaxio = {
   aiAdmin: () => request<AiAdmin>("GET", "/api/admin/ai"),
   setQualityStats: (enabled: boolean) => request<{ qualityStats: boolean }>("PUT", "/api/admin/ai/quality-stats", { enabled }),
   setAiAdmin: (change: { enabled?: boolean; model?: string; provider?: AiProvider }) => request<{ ok: true }>("POST", "/api/admin/ai", change),
+  /** Step 140: the company's switch for translating messages in Rooms. */
+  setTranslation: (enabled: boolean) => request<{ enabled: boolean }>("PUT", "/api/admin/ai/translation", { enabled }),
   setTranscription: (change: { mode: TranscriptionMode; model?: string | null }) =>
     request<{ mode: TranscriptionMode; customModel: string | null }>("PUT", "/api/admin/ai/transcription", change),
   // Step 90, part E: the own speech server; a key left out keeps the stored one.

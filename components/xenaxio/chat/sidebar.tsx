@@ -370,6 +370,7 @@ export function ChatSidebar({
   onCreateChannel,
   onNewMessage,
   onNotify,
+  onTranslate,
 }: {
   client: ChatClient;
   companyName: string;
@@ -377,6 +378,8 @@ export function ChatSidebar({
   onCreateChannel: () => void;
   onNewMessage: () => void;
   onNotify: () => void;
+  /** Step 140: the person's own translation settings. */
+  onTranslate?: () => void;
 }) {
   const t = useXT();
   const view = useChatStore((s) => s.view);
@@ -469,6 +472,7 @@ export function ChatSidebar({
               <MenuItem checked={layout.unreadOnly} onClick={() => (setOptions(false), save((l) => ({ ...l, unreadOnly: !l.unreadOnly })))}>
                 {t("chat.side_unread_only")}
               </MenuItem>
+              {onTranslate && <MenuItem onClick={() => (setOptions(false), onTranslate())}>{t("chat.translate_settings")}…</MenuItem>}
               <MenuLine />
               <MenuItem onClick={() => (setOptions(false), void client.markAllRead().then(() => toast.success(t("chat.side_all_read"))))}>
                 {t("chat.side_mark_all_read")}

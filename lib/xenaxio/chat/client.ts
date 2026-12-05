@@ -50,6 +50,9 @@ export interface Message {
   stateKey?: string;
   prevContent?: Record<string, unknown>;
   edited: boolean;
+  /** Step 140: the latest edit (its event id and time): a translation is for this version. */
+  editId?: string;
+  editTs?: number;
   redacted: boolean;
   status?: "sending" | "failed";
   /** Set on a reply inside a thread: the thread's first message. */
@@ -832,8 +835,15 @@ export class ChatClient {
     if (message.sender !== ev.sender || message.redacted) return;
     const next = ev.content["m.new_content"] as Record<string, unknown> | undefined;
     if (!next) return;
+    // Edits may come out of order (history paging): the latest one wins.
+    const ts = ev.origin_server_ts ?? 0;
+    if (message.editTs !== undefined && ts < message.editTs) return;
     message.content = { ...keepPost(next, message.content), ...(message.content["m.relates_to"] ? { "m.relates_to": message.content["m.relates_to"] } : {}) };
     message.edited = true;
+    if (ev.event_id) {
+      message.editId = ev.event_id;
+      message.editTs = ts;
+    }
   }
 
   private applyReaction(room: Room, ev: RawEvent, target: string, key: string): void {
@@ -1016,13 +1026,18 @@ export class ChatClient {
     message.edited = true;
     this.changed();
     try {
-      await mx("PUT", paths.send(roomId, "m.room.message", newTxnId()), {
+      const sent = await mx<{ event_id?: string }>("PUT", paths.send(roomId, "m.room.message", newTxnId()), {
         ...content,
         body: `* ${String(content.body ?? "")}`,
         ...(content.formatted_body ? { formatted_body: `* ${String(content.formatted_body)}` } : {}),
         "m.new_content": content,
         "m.relates_to": { rel_type: "m.replace", event_id: messageId },
       });
+      if (sent?.event_id) {
+        message.editId = sent.event_id;
+        message.editTs = Date.now();
+        this.changed();
+      }
     } catch (err) {
       message.content = previous;
       this.changed();

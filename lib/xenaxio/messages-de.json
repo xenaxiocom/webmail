@@ -1419,7 +1419,13 @@
     "speech_check_timeout": "Der Server hat nicht rechtzeitig geantwortet.",
     "speech_check_unauthorized": "Der Server hat den Schlüssel abgelehnt.",
     "speech_check_model_not_found": "Der Server kennt dieses Modell oder diese Adresse nicht (404).",
-    "speech_check_bad_response": "Der Server hat mit einem Fehler geantwortet ({status})."
+    "speech_check_bad_response": "Der Server hat mit einem Fehler geantwortet ({status}).",
+    "translation_title": "Nachrichten in Rooms übersetzen",
+    "translation_intro": "Mitarbeitende können Nachrichten in anderen Sprachen in ihre Sprache übersetzen lassen, per Knopf oder automatisch. Es übersetzt das KI-Modell der Firma; Übersetzungen zählen zum KI-Limit.",
+    "translation_intro_free": "Mitarbeitende können Nachrichten in anderen Sprachen in ihre Sprache übersetzen lassen, per Knopf oder automatisch. Im kostenlosen Tarif mit einem Monatslimit.",
+    "translation_switch": "Übersetzen für die Firma einschalten",
+    "translation_free_usage": "Diesen Monat übersetzt: {used} von {limit} Zeichen.",
+    "translation_error": "Konnte nicht gespeichert werden."
   },
   "audit": {
     "title": "Protokoll",
@@ -2512,7 +2518,32 @@
       "message_not_found": "Die Nachricht ist nicht mehr da.",
       "network": "Keine Verbindung. Bitte erneut versuchen.",
       "internal": "Das hat nicht geklappt. Bitte erneut versuchen."
-    }
+    },
+    "translate": "Übersetzen",
+    "translate_hide": "Übersetzung ausblenden",
+    "translating": "Wird übersetzt…",
+    "translated": "Übersetzt",
+    "translated_from": "Übersetzt aus: {language}",
+    "translate_settings": "Übersetzen",
+    "translate_auto": "Nachrichten automatisch übersetzen in: {language}",
+    "translate_auto_hint": "Nachrichten der letzten 7 Tage in anderen Sprachen erscheinen übersetzt unter dem Original. Ältere übersetzen Sie mit „Übersetzen“ im Menü der Nachricht.",
+    "translate_languages": "Sprachen, die ich verstehe",
+    "translate_languages_hint": "Nachrichten in diesen Sprachen werden nie übersetzt, und „Übersetzen“ wird nicht angeboten.",
+    "translate_language_remove": "Entfernen",
+    "translate_language_search": "Sprache oder Code, z. B. pl",
+    "translate_error_translation_off": "Übersetzen ist in Ihrer Firma ausgeschaltet. Die Verwaltung kann es unter „KI“ einschalten.",
+    "translate_error_ai_disabled": "Die KI ist für Sie oder Ihre Firma ausgeschaltet.",
+    "translate_error_ai_not_configured": "Auf dieser Installation ist kein KI-Modell eingerichtet.",
+    "translate_error_custom_model_missing": "Das eigene KI-Modell der Firma ist nicht eingerichtet.",
+    "translate_error_ai_limit_reached": "Ihr monatliches KI-Limit ist erreicht.",
+    "translate_error_free_limit_reached": "Limit für Übersetzungen in diesem Monat erreicht, im bezahlten Tarif ohne diese Grenze.",
+    "translate_error_translation_failed": "Übersetzung fehlgeschlagen. Bitte später noch einmal versuchen.",
+    "translate_error_message_too_long": "Die Nachricht ist zu lang zum Übersetzen.",
+    "translate_error_message_not_found": "Nachricht nicht gefunden.",
+    "translate_error_edit_invalid": "Die Änderung der Nachricht konnte nicht geprüft werden.",
+    "translate_error_voice_not_transcribed": "Die Sprachnachricht hat noch keinen Text.",
+    "translate_error_demo_ai_limit": "Die KI-Anfragen der Demo sind aufgebraucht.",
+    "translate_error_rate_limited": "Zu viele Anfragen. Bitte kurz warten."
   },
   "chatadmin": {
     "title": "Rooms",
