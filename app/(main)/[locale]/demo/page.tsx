@@ -3,7 +3,8 @@
 // xenaxio step 73: the live demo without sign-up. The website's "Live demo"
 // button opens this page; it takes a free demo company for the guest, signs
 // in as its owner and opens the mail app (on the company's portal). A reload
-// keeps the company this browser already has.
+// keeps the company this browser already has. Step 141: on xenrooms.app the
+// guest gets a XenRooms demo company and lands in Rooms.
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { withBasePath } from "@/lib/browser-navigation";
@@ -29,7 +30,8 @@ function DemoStart() {
       try {
         const me = await xenaxio.demoStart(locale);
         clearAssistantState();
-        const target = `/${locale}/`;
+        // Step 141: a XenRooms demo company opens Rooms (it has no mail).
+        const target = me.tenant.product === "rooms" ? `/${locale}/chat/` : `/${locale}/`;
         if (shouldHandOff(me.portalUrl, window.location.origin, window.location.pathname) && (await goToPortal(target))) return;
         window.location.assign(withBasePath(target));
       } catch (err) {

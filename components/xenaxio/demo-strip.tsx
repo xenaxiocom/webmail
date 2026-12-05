@@ -77,6 +77,11 @@ export function XenaxioDemoStrip() {
           {t("demo.extend")}
         </button>
       )}
+      {demo.links.start && (
+        <a className={link} href={demo.links.start} target="_blank" rel="noopener">
+          {t("demo.start_free")}
+        </a>
+      )}
       {demo.links.book && (
         <a className={link} href={demo.links.book} target="_blank" rel="noopener">
           {t("demo.book")}
