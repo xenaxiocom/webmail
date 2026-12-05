@@ -17,6 +17,7 @@ import { ScheduleSettings } from "@/components/xenaxio/schedule-settings";
 import { AnswerSettings } from "@/components/xenaxio/answer-settings";
 import { ModelProfiles } from "@/components/xenaxio/model-profiles";
 import { TranscriptionSettings } from "@/components/xenaxio/transcription-settings";
+import { FreeTranslationSettings, TranslationSettings } from "@/components/xenaxio/translation-settings";
 import { useMe, WorkspaceShell } from "@/components/xenaxio/workspace-shell";
 import { type AiAdmin, type AiProvider, type CustomModel, type CustomModelCheck, errorText, xenaxio } from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
@@ -429,6 +430,8 @@ function AiSettings() {
       </section>
       {data.profiles && <ModelProfiles value={data.profiles} companyModel={own ? (data.custom?.model ?? "") : data.model} onSaved={load} />}
       {data.transcription && <TranscriptionSettings value={data.transcription} hasOwnServer={!!data.custom} onSaved={load} />}
+      {/* Step 140: translating messages in Rooms. */}
+      {data.translation && <TranslationSettings value={data.translation} onSaved={load} />}
 
       {data.schedules && <ScheduleSettings value={data.schedules} onSaved={load} />}
       {/* Step 146: the company's part in the platform's anonymous numbers. */}
@@ -501,7 +504,15 @@ function AiSettings() {
 function AiBody() {
   const t = useXT();
   const me = useMe();
-  if (me.tenant.product === "rooms" && me.tenant.plan === "free") return <Notice kind="info">{t("workspace.rooms_ai_free")}</Notice>;
+  if (me.tenant.product === "rooms" && me.tenant.plan === "free") {
+    return (
+      <div className="space-y-4">
+        <Notice kind="info">{t("workspace.rooms_ai_free")}</Notice>
+        {/* Step 140: translating messages works in Free too, with a monthly allowance. */}
+        <FreeTranslationSettings />
+      </div>
+    );
+  }
   return <AiSettings />;
 }
 

@@ -30,6 +30,8 @@ import { toast } from "@/stores/toast-store";
 import { cn } from "@/lib/utils";
 import { ChatDialogsProvider, CreateChannelDialog, PeoplePicker, QuickSwitcher } from "./dialogs";
 import { NotifySettingsDialog, PushBanner, useChatNotifyLoader } from "./notifications";
+import { TranslateSettingsDialog } from "./translation";
+import { useTranslations } from "@/lib/xenaxio/chat/translate";
 import { RoomView } from "./room-view";
 import { ChatSidePanel } from "./side-panels";
 import { ThreadSplit } from "./thread-split";
@@ -78,11 +80,16 @@ function ChatInside() {
   const setFocus = useChatStore((s) => s.setFocus);
   const loadStatus = useChatStore((s) => s.loadStatus);
   const connect = useChatStore((s) => s.connect);
-  const [dialog, setDialog] = useState<"jump" | "create" | "dm" | "notify" | null>(null);
+  const [dialog, setDialog] = useState<"jump" | "create" | "dm" | "notify" | "translate" | null>(null);
   // Step 106: the channel list folds away (not on a phone: one pane at a time there).
   const sidebarHidden = useChatLayout((s) => s.sidebarHidden) && !isMobile;
   const toggleSidebar = useChatLayout((s) => s.toggleSidebar);
   useChatNotifyLoader(!!client?.ready);
+  // Step 140: the person's translation settings and whether the company translates.
+  const ready = !!client?.ready;
+  useEffect(() => {
+    if (ready) void useTranslations.getState().load();
+  }, [ready]);
   // Step 99, part E2: reminders and messages sent later.
   useLaterLoader(!!client?.ready);
   // Step 99, part H: calls going on in rooms, groups to mention, the company's emoji.
@@ -244,6 +251,7 @@ function ChatInside() {
       onCreateChannel={() => setDialog("create")}
       onNewMessage={() => setDialog("dm")}
       onNotify={() => setDialog("notify")}
+      onTranslate={() => setDialog("translate")}
     />
   );
 
@@ -292,6 +300,7 @@ function ChatInside() {
         />
       )}
       {dialog === "notify" && <NotifySettingsDialog client={client} onClose={() => setDialog(null)} />}
+      {dialog === "translate" && <TranslateSettingsDialog onClose={() => setDialog(null)} />}
       {dialog === "create" && <CreateChannelDialog client={client} onClose={() => setDialog(null)} onCreated={openRoom} />}
       {dialog === "dm" && <PeoplePicker title={t("chat.dm_title")} action={t("chat.dm_start")} client={client} allowExternal onClose={() => setDialog(null)} onDone={async (ids) => openRoom(await client.openDirect(ids))} />}
       </div>

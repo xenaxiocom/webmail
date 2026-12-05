@@ -40,6 +40,7 @@ import { CallCard } from "@/components/xenaxio/meet/call";
 import { callOf } from "@/lib/xenaxio/meet-call";
 import { voiceOf } from "@/lib/xenaxio/chat/voice";
 import { VoiceMessage } from "./voice-message";
+import { MessageTranslation, useTranslateAction } from "./translation";
 
 interface Props {
   message: Message;
@@ -182,7 +183,15 @@ function Body({ message, me, onMention, onEditSnippet, onHistory }: { message: M
     );
   }
   // Step 139: a voice message plays inline and shows its transcript.
-  if (voiceOf(c)) return <VoiceMessage content={c} roomId={message.roomId} eventId={message.id} ts={message.ts} />;
+  if (voiceOf(c)) {
+    return (
+      <>
+        <VoiceMessage content={c} roomId={message.roomId} eventId={message.id} ts={message.ts} />
+        {/* Step 140: the transcript in the interface language. */}
+        <MessageTranslation message={message} />
+      </>
+    );
+  }
   if (c.msgtype === "m.image" || c.msgtype === "m.file" || c.msgtype === "m.video" || c.msgtype === "m.audio") return <Attachment content={c} />;
   // Step 78, part D: a call in the room: its card, live.
   const call = callOf(c);
@@ -221,6 +230,8 @@ function Body({ message, me, onMention, onEditSnippet, onHistory }: { message: M
           {t("chat.edited")}
         </button>
       )}
+      {/* Step 140: the message in the interface language, under the original. */}
+      {!email && <MessageTranslation message={message} />}
       {email && <EmailCard email={email} />}
       {link && <LinkPreviewCard url={link} />}
     </div>
@@ -369,6 +380,8 @@ function useMessageActions({
   const textual = !message.redacted && (message.content.msgtype === "m.text" || message.content.msgtype === "m.emote");
   const pinned = room.pinned.includes(message.id);
   const run = (job: () => Promise<unknown> | void) => () => void Promise.resolve(job()).catch(() => toast.error(t("chat.error")));
+  // Step 140: in the interface language (not for languages the person understands).
+  const translate = useTranslateAction(message);
   const actions: (MessageAction | false)[] = [
     !inThread && { key: "thread", label: t("chat.reply_in_thread"), run: () => setPanel({ kind: "thread", roomId: room.id, rootId: message.id }) },
     mine && textual && !forwardedOf(message.content) && { key: "edit", label: t("chat.edit"), run: onEdit },
@@ -388,6 +401,7 @@ function useMessageActions({
         toast.success(t("chat.copied"));
       }),
     },
+    !!translate && { key: "translate", label: translate.label, run: translate.run },
     textual && {
       key: "text",
       label: t("chat.copy_text"),

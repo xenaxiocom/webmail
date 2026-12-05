@@ -1419,7 +1419,13 @@
     "speech_check_timeout": "The server did not answer in time.",
     "speech_check_unauthorized": "The server refused the key.",
     "speech_check_model_not_found": "The server does not know this model or address (404).",
-    "speech_check_bad_response": "The server answered with an error ({status})."
+    "speech_check_bad_response": "The server answered with an error ({status}).",
+    "translation_title": "Translating messages in Rooms",
+    "translation_intro": "Employees can have messages in other languages translated into theirs, with a button or automatically. The company’s AI model translates; translations count towards the AI limit.",
+    "translation_intro_free": "Employees can have messages in other languages translated into theirs, with a button or automatically. In the free plan with a monthly limit.",
+    "translation_switch": "Switch translation on for the company",
+    "translation_free_usage": "Translated this month: {used} of {limit} characters.",
+    "translation_error": "Could not be saved."
   },
   "audit": {
     "title": "Audit log",
@@ -2512,7 +2518,32 @@
       "message_not_found": "The message is no longer there.",
       "network": "No connection. Please try again.",
       "internal": "That did not work. Please try again."
-    }
+    },
+    "translate": "Translate",
+    "translate_hide": "Hide translation",
+    "translating": "Translating…",
+    "translated": "Translated",
+    "translated_from": "Translated from {language}",
+    "translate_settings": "Translation",
+    "translate_auto": "Translate messages into {language} automatically",
+    "translate_auto_hint": "Messages of the last 7 days in other languages show translated under the original. Translate older ones with “Translate” in the message’s menu.",
+    "translate_languages": "Languages I understand",
+    "translate_languages_hint": "Messages in these languages are never translated, and “Translate” is not offered for them.",
+    "translate_language_remove": "Remove",
+    "translate_language_search": "Language or code, e.g. pl",
+    "translate_error_translation_off": "Translation is switched off in your company. Its admin can switch it on under “AI”.",
+    "translate_error_ai_disabled": "AI is switched off for you or your company.",
+    "translate_error_ai_not_configured": "No AI model is set up on this installation.",
+    "translate_error_custom_model_missing": "The company’s own AI model is not set up.",
+    "translate_error_ai_limit_reached": "Your monthly AI limit is reached.",
+    "translate_error_free_limit_reached": "Limit for translations this month reached, no such limit in the paid plan.",
+    "translate_error_translation_failed": "Translation failed. Please try again later.",
+    "translate_error_message_too_long": "The message is too long to translate.",
+    "translate_error_message_not_found": "Message not found.",
+    "translate_error_edit_invalid": "The edit of the message could not be checked.",
+    "translate_error_voice_not_transcribed": "The voice message has no text yet.",
+    "translate_error_demo_ai_limit": "The demo’s AI requests are used up.",
+    "translate_error_rate_limited": "Too many requests. Please wait a moment."
   },
   "chatadmin": {
     "title": "Rooms",
