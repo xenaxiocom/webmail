@@ -43,6 +43,7 @@ describe("live demo strip (step 73)", () => {
     expect(screen.getByText(/wird in 42 Min. zurückgesetzt/)).toBeTruthy();
     expect(screen.getByText("Demo buchen").getAttribute("href")).toBe(links.book);
     expect(screen.getByText("Angebot anfragen").getAttribute("href")).toBe(links.quote);
+    expect(screen.queryByText("Kostenlos starten")).toBeNull();
     demoExtend.mockResolvedValue({ expiresAt: new Date(Date.now() + 72 * 60_000 - 1000).toISOString(), extendable: false, links });
     await act(async () => fireEvent.click(screen.getByText("+30 Min.")));
     expect(screen.getByText(/wird in 72 Min. zurückgesetzt/)).toBeTruthy();
@@ -65,5 +66,13 @@ describe("live demo strip (step 73)", () => {
     // Back to the demo without ending it.
     fireEvent.click(screen.getByText("Weiter ausprobieren"));
     expect(screen.queryByText("Senden und Demo beenden")).toBeNull();
+  });
+
+  it("offers XenRooms sign-up in a XenRooms demo (step 141)", () => {
+    const rooms = { site: "https://xenrooms.com/de/", quote: "https://xenrooms.com/de/kontakt/", book: null, start: "https://xenrooms.app/de/start/" };
+    signedIn({ expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(), extendable: true, links: rooms });
+    render(<XenaxioDemoStrip />);
+    expect(screen.getByText("Kostenlos starten").getAttribute("href")).toBe(rooms.start);
+    expect(screen.queryByText("Demo buchen")).toBeNull();
   });
 });

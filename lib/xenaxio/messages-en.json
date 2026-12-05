@@ -3315,7 +3315,10 @@
     "send_and_end": "Send and end demo",
     "just_end": "Just end",
     "keep_trying": "Keep exploring",
-    "lead_failed": "That did not work. Feel free to write to requests@xenaxio.com."
+    "lead_failed": "That did not work. Feel free to write to requests@xenaxio.com.",
+    "start_free": "Start for free",
+    "prompt_rooms_site": "Summarise #site-lindenstrasse.",
+    "prompt_rooms_shift": "Who has confirmed the new shift plan?"
   },
   "skills": {
     "admin_title": "Skills",

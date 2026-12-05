@@ -138,7 +138,8 @@ export interface Me {
 export interface DemoInfo {
   expiresAt: string;
   extendable: boolean;
-  links: { site: string; quote: string; book: string | null };
+  /** Step 141: start — XenRooms sign-up ("Start for free"), only in a XenRooms demo. */
+  links: { site: string; quote: string; book: string | null; start?: string };
 }
 
 /** Hints of the web client a user can close for good (the platform's list). */

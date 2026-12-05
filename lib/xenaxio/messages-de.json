@@ -3315,7 +3315,10 @@
     "send_and_end": "Senden und Demo beenden",
     "just_end": "Nur beenden",
     "keep_trying": "Weiter ausprobieren",
-    "lead_failed": "Das hat nicht geklappt. Schreiben Sie uns gern an requests@xenaxio.com."
+    "lead_failed": "Das hat nicht geklappt. Schreiben Sie uns gern an requests@xenaxio.com.",
+    "start_free": "Kostenlos starten",
+    "prompt_rooms_site": "Fasse #baustelle-lindenstrasse zusammen.",
+    "prompt_rooms_shift": "Wer hat den neuen Schichtplan schon bestätigt?"
   },
   "skills": {
     "admin_title": "Fähigkeiten",
