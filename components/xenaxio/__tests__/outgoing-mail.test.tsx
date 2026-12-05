@@ -87,6 +87,16 @@ describe("OutgoingMailView (step 153)", () => {
     await waitFor(() => expect(mocks.outgoing).toHaveBeenLastCalledWith({}));
   });
 
+  it("step 154: a message of the email API shows the channel and the key", async () => {
+    mocks.outgoing.mockResolvedValue({
+      entries: [{ id: "3", at: "2026-12-04T10:00:00.000Z", sender: "info@acme.de", login: null, user: null, channel: "api", apiKey: { id: "k1", name: "Shop" }, size: null, recipients: [{ address: "kunde@example.com", state: "delivered" }] }],
+      next: null,
+    });
+    render(<OutgoingMailView />);
+    expect(await screen.findByText("Schlüssel: Shop")).toBeTruthy();
+    expect(screen.getAllByText("API (Ihre Programme)")).toHaveLength(2);
+  });
+
   it("opens with the filter saved before", async () => {
     mocks.stored = { filter: { status: "failed", from: "2026-11-01", bogus: 1 } };
     render(<OutgoingMailView />);

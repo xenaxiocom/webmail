@@ -600,8 +600,10 @@ export interface OutgoingEntry {
   /** The login of the SMTP connection; null when sent through Xenaxio or not known. */
   login: string | null;
   user: { id: string; name: string; email: string } | null;
-  /** smtp: mail program, script or app over SMTP; xenaxio: web, assistant, MCP, flows; null: before this list existed. */
-  channel: "smtp" | "xenaxio" | null;
+  /** smtp: mail program, script or app over SMTP; xenaxio: web, assistant, MCP, flows; api: the email API (step 154); null: before this list existed. */
+  channel: "smtp" | "xenaxio" | "api" | null;
+  /** Step 154: the API key that sent it. */
+  apiKey?: { id: string; name: string };
   size: number | null;
   recipients: { address: string; state: OutgoingState; at?: string; reply?: string; reason?: OutgoingReason }[];
 }
@@ -610,7 +612,7 @@ export interface OutgoingFilter {
   userId?: string;
   sender?: string;
   recipient?: string;
-  channel?: "smtp" | "xenaxio";
+  channel?: "smtp" | "xenaxio" | "api";
   status?: "failed" | "deferred" | "pending" | "delivered";
   from?: string;
   to?: string;
@@ -620,6 +622,159 @@ export interface OutgoingFilter {
 export function outgoingQuery(f: OutgoingFilter): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "") q.set(k, String(v));
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}
+
+/** Step 154: a key of the email API (never the key itself, only its last characters). */
+export interface ApiKey {
+  id: string;
+  name: string;
+  hint: string;
+  sender: { kind: "shared" | "user"; id: string; email: string; name: string };
+  canRead: boolean;
+  createdAt: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+}
+
+/** A mailbox a key may send from; an employee's only while they allow sending in their name. */
+export interface ApiSender {
+  kind: "shared" | "user";
+  id: string;
+  email: string;
+  name: string;
+  aliases: string[];
+  allowed: boolean;
+}
+
+/** Step 155: SMTP for programs; the login is "api", the password the key. */
+export interface ApiSmtp {
+  host: string;
+  portTls: number | null;
+  portStarttls: number | null;
+  login: string;
+}
+
+export interface EmailApiOverview {
+  keys: ApiKey[];
+  senders: ApiSender[];
+  usage: { today: number; dailyLimit: number };
+  smtp?: ApiSmtp | null;
+}
+
+/** Step 154, part E: messages per day (UTC), oldest first. */
+export interface EmailApiUsage {
+  today: number;
+  dailyLimit: number;
+  days: { day: string; count: number; failed: number }[];
+}
+
+export interface NewApiKey {
+  name: string;
+  sharedMailboxId?: string;
+  userId?: string;
+  canRead: boolean;
+  days: 30 | 90 | 365 | null;
+}
+
+export interface EmailSuppression {
+  address: string;
+  reason: "no_mailbox" | "no_domain" | "manual";
+  reply: string | null;
+  createdAt: string;
+}
+
+/** Step 154, part C: events of outgoing mail to the company's programs. */
+export const WEBHOOK_EVENTS = ["email.sent", "email.delivered", "email.deferred", "email.bounced", "email.suppressed"] as const;
+export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
+export interface EmailWebhook {
+  id: string;
+  url: string;
+  events: WebhookEvent[];
+  allMail: boolean;
+  secretHint: string;
+  createdAt: string;
+  failingSince: string | null;
+  disabledAt: string | null;
+  disabledReason: "failing" | "admin" | null;
+  recent: { delivered: number; failed: number; pending: number };
+}
+
+export interface WebhookDelivery {
+  id: string;
+  type: string;
+  status: "pending" | "delivered" | "failed" | "cancelled";
+  attempts: number;
+  createdAt: string;
+  lastAt: string | null;
+  nextAt: string | null;
+  lastStatus: number | null;
+  lastError: string | null;
+  body: unknown;
+}
+
+/** Step 154, part D: templates of the email API. */
+export type TemplateLocale = "de" | "en";
+
+export interface TemplateText {
+  subject: string;
+  html: string;
+  /** null: made from the HTML. */
+  text: string | null;
+}
+
+export interface EmailTemplateSummary {
+  id: string;
+  key: string;
+  name: string;
+  locales: TemplateLocale[];
+  variables: string[];
+  useLayout: boolean;
+  updatedAt: string;
+}
+
+export interface EmailTemplate extends EmailTemplateSummary {
+  texts: Partial<Record<TemplateLocale, TemplateText>>;
+  sample: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface TemplateDraft {
+  key: string;
+  name: string;
+  texts: Partial<Record<TemplateLocale, TemplateText>>;
+  useLayout: boolean;
+  sample: Record<string, unknown>;
+}
+
+export interface TemplateProblem {
+  locale?: TemplateLocale;
+  field: "subject" | "html" | "text" | "layout" | "sample" | "variables";
+  expression?: string;
+  /** What is wrong, translated here (emailApi.problem_<code>); `message` is the platform's English text. */
+  code?: string;
+  params?: Record<string, string | number>;
+  message: string;
+}
+
+export interface TemplatePreview {
+  problems: TemplateProblem[];
+  rendered: { locale: TemplateLocale; subject: string; html: string; text: string } | null;
+  variables: string[];
+}
+
+/** The problems a refused template or layout came back with. */
+export function templateProblems(err: unknown): TemplateProblem[] {
+  const problems = err instanceof XenaxioApiError ? err.details?.problems : undefined;
+  return Array.isArray(problems) ? (problems as TemplateProblem[]) : [];
+}
+
+export function suppressionQuery(f: { q?: string; before?: string }): string {
+  const q = new URLSearchParams();
+  if (f.q) q.set("q", f.q);
+  if (f.before) q.set("before", f.before);
   const s = q.toString();
   return s ? `?${s}` : "";
 }
@@ -1644,6 +1799,34 @@ export const xenaxio = {
   audit: (f: AuditFilter) => request<{ entries: AuditEntry[]; next: number | null }>("GET", `/api/admin/audit${auditQuery(f)}`),
   /** Step 153: the company's outgoing mail (admin). */
   outgoing: (f: OutgoingFilter) => request<{ entries: OutgoingEntry[]; next: string | null }>("GET", `/api/admin/outgoing${outgoingQuery(f)}`),
+  /** Step 154: the email API — keys, mailboxes, usage today (admin). */
+  emailApi: () => request<EmailApiOverview>("GET", "/api/admin/email-api"),
+  createApiKey: (input: NewApiKey) => request<{ key: string; info: ApiKey }>("POST", "/api/admin/email-api/keys", input),
+  revokeApiKey: (id: string) => request<void>("DELETE", `/api/admin/email-api/keys/${encodeURIComponent(id)}`),
+  webhooks: () => request<{ webhooks: EmailWebhook[] }>("GET", "/api/admin/email-api/webhooks"),
+  createWebhook: (input: { url: string; events: WebhookEvent[]; allMail: boolean }) => request<{ secret: string; webhook: EmailWebhook }>("POST", "/api/admin/email-api/webhooks", input),
+  updateWebhook: (id: string, change: { events?: WebhookEvent[]; allMail?: boolean; enabled?: boolean }) =>
+    request<EmailWebhook>("PATCH", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}`, change),
+  removeWebhook: (id: string) => request<void>("DELETE", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}`),
+  testWebhook: (id: string) => request<WebhookDelivery>("POST", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/test`),
+  webhookDeliveries: (id: string, before?: string) =>
+    request<{ entries: WebhookDelivery[]; next: string | null }>("GET", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/deliveries${before ? `?before=${encodeURIComponent(before)}` : ""}`),
+  retryWebhookDelivery: (id: string, deliveryId: string) =>
+    request<WebhookDelivery>("POST", `/api/admin/email-api/webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/retry`),
+  emailApiUsage: () => request<EmailApiUsage>("GET", "/api/admin/email-api/usage"),
+  emailTemplates: () => request<{ templates: EmailTemplateSummary[]; layout: { html: string | null; default: string } }>("GET", "/api/admin/email-api/templates"),
+  emailTemplate: (id: string) => request<EmailTemplate>("GET", `/api/admin/email-api/templates/${encodeURIComponent(id)}`),
+  createEmailTemplate: (draft: TemplateDraft) => request<EmailTemplate>("POST", "/api/admin/email-api/templates", draft),
+  updateEmailTemplate: (id: string, draft: TemplateDraft) => request<EmailTemplate>("PUT", `/api/admin/email-api/templates/${encodeURIComponent(id)}`, draft),
+  removeEmailTemplate: (id: string) => request<void>("DELETE", `/api/admin/email-api/templates/${encodeURIComponent(id)}`),
+  previewEmailTemplate: (draft: Omit<TemplateDraft, "key" | "name"> & { locale?: TemplateLocale; layout?: string | null }) =>
+    request<TemplatePreview>("POST", "/api/admin/email-api/templates/preview", draft),
+  testEmailTemplate: (draft: Omit<TemplateDraft, "key" | "name"> & { locale?: TemplateLocale; sender?: { kind: "shared" | "user"; id: string } }) =>
+    request<{ to: string; from: string }>("POST", "/api/admin/email-api/templates/test", draft),
+  setEmailLayout: (html: string | null) => request<{ html: string | null; default: string }>("PUT", "/api/admin/email-api/layout", { html }),
+  suppressions: (f: { q?: string; before?: string }) => request<{ entries: EmailSuppression[]; next: string | null }>("GET", `/api/admin/email-api/suppressions${suppressionQuery(f)}`),
+  addSuppression: (address: string) => request<EmailSuppression>("POST", "/api/admin/email-api/suppressions", { address }),
+  removeSuppression: (address: string) => request<void>("DELETE", `/api/admin/email-api/suppressions/${encodeURIComponent(address)}`),
 
   operator: {
     me: () => request<{ operator: { id: string; email: string } }>("GET", "/api/operator/me"),
