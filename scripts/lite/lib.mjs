@@ -105,6 +105,8 @@ export const LITE_API_STRING_ALLOWLIST = [
   "/api/admin/email-api",
   // Step 151 A: phones signed in with the Xenaxio app (Settings → Account, components/xenaxio/devices-setting.tsx).
   "/api/mobile/devices",
+  // Step 151 A: the phone sign-in page approves the Xenaxio app (app/(main)/[locale]/mobile/connect, lib/xenaxio/mobile-connect.ts).
+  "/api/mobile/authorize",
   "/api/operator",
   "/api/ai",
   // Step 9: consent screen for AI chats connecting by OAuth.
@@ -132,6 +134,8 @@ export const LITE_API_STRING_ALLOWLIST = [
   "/api/chat/settings",
   "/api/chat/rooms",
   "/api/chat/report",
+  // Step 140: chat translation (components/xenaxio/chat/translation.tsx; /lookup and /prefs below it).
+  "/api/chat/translate",
   "/api/admin/chat/federation",
   "/api/admin/chat",
   // Step 67: unread counts of the other companies in XenRooms.
