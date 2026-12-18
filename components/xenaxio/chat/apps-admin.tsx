@@ -271,8 +271,12 @@ function AppCard({ app, api, onChanged, onSecrets }: { app: ChatAppInfo; api: st
   );
 }
 
+/** Step 156, part F: the public documentation (Slack SDKs, compatibility table, recipes). */
+export const ROOMS_API_DOCS = { de: "https://xenaxio.com/de/rooms-api/", en: "https://xenaxio.com/rooms-api/" } as const;
+
 export function ChatAppsAdmin() {
   const t = useXT();
+  const locale = useLocale();
   const [apps, setApps] = useState<ChatAppInfo[] | null>(null);
   const [api, setApi] = useState("");
   const [creating, setCreating] = useState(false);
@@ -297,7 +301,12 @@ export function ChatAppsAdmin() {
         <IconApps size={18} aria-hidden />
         {t("chatapps.title")}
       </h2>
-      <p className="text-sm text-muted-foreground">{t("chatapps.intro")}</p>
+      <p className="text-sm text-muted-foreground">
+        {t("chatapps.intro")}{" "}
+        <a href={locale === "de" ? ROOMS_API_DOCS.de : ROOMS_API_DOCS.en} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
+          {t("chatapps.docs")}
+        </a>
+      </p>
       {error && <Notice kind="error">{error}</Notice>}
       {secrets && (
         <div className="space-y-2 rounded-md border border-primary/40 bg-primary/5 p-3">

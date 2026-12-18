@@ -4830,6 +4830,7 @@
     "secrets_title": "Zugangsdaten von „{name}“",
     "token_once": "Das Token wird nur jetzt angezeigt. Kopieren Sie es in das Programm.",
     "secrets_done": "Fertig",
-    "footer": "In welche Kanäle eine App kommt, entscheiden die Manager des Kanals (Kanal → Integrationen) oder die Verwaltung. Höchstens 10 Apps."
+    "footer": "In welche Kanäle eine App kommt, entscheiden die Manager des Kanals (Kanal → Integrationen) oder die Verwaltung. Höchstens 10 Apps.",
+    "docs": "Dokumentation der Rooms API (Slack-SDKs, Unterschiede zu Slack, Beispiele)"
   }
 }
