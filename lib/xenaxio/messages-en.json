@@ -4830,6 +4830,7 @@
     "secrets_title": "Credentials of \"{name}\"",
     "token_once": "The token is shown only now. Copy it into the program.",
     "secrets_done": "Done",
-    "footer": "Which channels an app joins is up to the channel's managers (channel → Integrations) or the admin. At most 10 apps."
+    "footer": "Which channels an app joins is up to the channel's managers (channel → Integrations) or the admin. At most 10 apps.",
+    "docs": "Rooms API documentation (Slack SDKs, differences from Slack, examples)"
   }
 }

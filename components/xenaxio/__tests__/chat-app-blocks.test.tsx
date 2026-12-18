@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { XenaxioApiError, xenaxio } from "@/lib/xenaxio/api";
 import { chatBlocksOf } from "@/lib/xenaxio/chat/format";
 import { AppBlocks, actionErrorKey } from "../chat/app-blocks";
+import { ChatAppsAdmin, ROOMS_API_DOCS } from "../chat/apps-admin";
 
 const content = {
   "com.xenaxio.blocks": {
@@ -58,5 +59,18 @@ describe("buttons of apps (step 156, part D)", () => {
     expect(actionErrorKey(new XenaxioApiError(404, "chat_app_action_not_found"))).toBe("chat.app_action_gone");
     expect(actionErrorKey(new XenaxioApiError(502, "chat_app_action_failed"))).toBe("chat.app_action_failed");
     expect(actionErrorKey(new Error("offline"))).toBe("chat.app_action_failed");
+  });
+});
+
+describe("the admin's apps (step 156, part F)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("links the Rooms API documentation in the language of the interface", async () => {
+    vi.spyOn(xenaxio, "chatApps").mockResolvedValue({ apps: [], api: "https://app.xenaxio.com/api/slack/" });
+    render(<ChatAppsAdmin />);
+    const docs = screen.getByRole("link", { name: /Rooms API documentation/ });
+    expect(docs.getAttribute("href")).toBe(ROOMS_API_DOCS.en);
+    expect(docs.getAttribute("target")).toBe("_blank");
+    expect(await screen.findByText("No apps yet.")).toBeTruthy();
   });
 });
