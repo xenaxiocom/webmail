@@ -65,7 +65,17 @@ function displayNames(locale: string): ((code: string) => string | undefined) {
   }
 }
 
+// xenaxio (step 157): Russian is shown by its code, never by a flag.
+const XENAXIO_CODE_INSTEAD_OF_FLAG: readonly string[] = ['ru'];
+
 function FlagIcon({ locale }: { locale: string }) {
+  if (XENAXIO_BFF && XENAXIO_CODE_INSTEAD_OF_FLAG.includes(locale)) {
+    return (
+      <span className="inline-flex h-[14px] w-5 shrink-0 items-center justify-center rounded-sm border border-border text-[8px] font-semibold leading-none text-muted-foreground" aria-hidden="true">
+        {locale.toUpperCase()}
+      </span>
+    );
+  }
   const Flag = flagComponents[locale];
   if (!Flag) return <span className="inline-block w-5 shrink-0" aria-hidden="true" />;
   return <Flag />;
