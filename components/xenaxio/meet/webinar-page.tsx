@@ -7,6 +7,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { XenaxioApiError } from "@/lib/xenaxio/api";
+import { intlLocale, mailLocale } from "@/lib/xenaxio/bff";
 import { meet, type MeetingInfo } from "@/lib/xenaxio/meet";
 import { meetError, useMeetLang } from "./lang";
 
@@ -19,7 +20,7 @@ export function WebinarIntro({ info }: { info: MeetingInfo }) {
   if (!w) return null;
   const start = w.startsAt ? new Date(w.startsAt) : null;
   const when = start
-    ? new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(start)
+    ? new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(start)
     : null;
   return (
     <div className="mb-6 w-full max-w-lg space-y-2 text-center">
@@ -53,7 +54,7 @@ export function RegisterForm({ code, info }: { code: string; info: MeetingInfo }
     setBusy(true);
     setError(null);
     try {
-      await meet.register(code, { name: name.trim(), email: email.trim(), locale: lang });
+      await meet.register(code, { name: name.trim(), email: email.trim(), locale: mailLocale(lang) ?? "en" });
       setDone(true);
     } catch (err) {
       setError(meetError(t, codeOf(err)));

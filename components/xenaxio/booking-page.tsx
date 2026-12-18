@@ -21,6 +21,8 @@ import {
   browserTimeZone,
   downloadIcs,
   type EmbedOptions,
+  GUEST_LANGS,
+  type GuestLang,
   guestLocale,
   type Legal,
   localDate,
@@ -32,10 +34,12 @@ import {
   timeZones,
   zonedToUtc,
 } from "@/lib/xenaxio/booking";
+import { intlLocale, mailLocale } from "@/lib/xenaxio/bff";
+import { useGuestLang } from "@/lib/xenaxio/guest-lang";
 import { translate } from "@/lib/xenaxio/i18n";
 import { contrastRatio, usePortal } from "@/lib/xenaxio/portal";
 
-type Lang = "de" | "en";
+type Lang = GuestLang;
 type T = (key: string, values?: Record<string, string | number>) => string;
 
 type Route = { kind: "person"; user: string } | { kind: "type"; user: string; type: string } | { kind: "manage"; token: string } | { kind: "none" };
@@ -64,7 +68,7 @@ function errorMessage(t: T, err: unknown): string {
 
 function useFormat(lang: Lang, timeZone: string) {
   return useMemo(() => {
-    const locale = lang === "de" ? "de-DE" : "en-GB";
+    const locale = intlLocale(lang);
     const time = new Intl.DateTimeFormat(locale, { timeZone, hour: "2-digit", minute: "2-digit" });
     const day = new Intl.DateTimeFormat(locale, { timeZone, weekday: "long", day: "numeric", month: "long", year: "numeric" });
     return {
@@ -183,7 +187,7 @@ function Shell({
               ) : null}
             </div>
             <div className="flex gap-1 text-xs" role="group" aria-label={t("booking.language")}>
-              {(["de", "en"] as const).map((l) => (
+              {GUEST_LANGS.map((l) => (
                 <button
                   key={l}
                   type="button"
@@ -596,7 +600,7 @@ function TypePage({ t, lang, user, typeSlug, details, onMeta }: { t: T; lang: La
     setBusy(true);
     setError(null);
     try {
-      const res = await booking.book(user, typeSlug, { start: step.start, ...guestOf(draft), timeZone, locale: lang });
+      const res = await booking.book(user, typeSlug, { start: step.start, ...guestOf(draft), timeZone, locale: mailLocale(lang) ?? "en" });
       setStep({ kind: "done", start: res.start, end: res.end, ics: res.ics, manageUrl: res.manageUrl });
     } catch (err) {
       setError(errorMessage(t, err));
@@ -619,7 +623,7 @@ function TypePage({ t, lang, user, typeSlug, details, onMeta }: { t: T; lang: La
     setBusy(true);
     setError(null);
     try {
-      const res = await booking.request(user, typeSlug, { proposals: chosen, ...guestOf(draft), timeZone, locale: lang });
+      const res = await booking.request(user, typeSlug, { proposals: chosen, ...guestOf(draft), timeZone, locale: mailLocale(lang) ?? "en" });
       setStep({ kind: "requested", proposals: res.proposals.length ? res.proposals : chosen });
     } catch (err) {
       setError(errorMessage(t, err));
@@ -989,10 +993,11 @@ function ManagePage({ t, lang, token }: { t: T; lang: Lang; token: string }) {
 
 export function BookingPage() {
   const [route, setRoute] = useState<Route | null>(null);
-  const [lang, setLang] = useState<Lang>("de");
+  const { lang, setLang, version } = useGuestLang("de");
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [embed, setEmbed] = useState<EmbedOptions>(() => parseEmbed(""));
-  const t: T = useCallback((k, v) => translate(lang, k, v), [lang]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version: the language's strings arrived
+  const t: T = useCallback((k, v) => translate(lang, k, v), [lang, version]);
   const company = meta?.look?.theme;
   useForcedTheme(embed.theme ?? (company === "light" || company === "dark" ? company : null), embed.embed && embed.background === "transparent");
 
@@ -1003,7 +1008,7 @@ export function BookingPage() {
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, []);
+  }, [setLang]);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);

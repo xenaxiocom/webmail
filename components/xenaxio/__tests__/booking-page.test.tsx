@@ -118,6 +118,38 @@ describe("step 56: public booking page", () => {
     expect(screen.getByRole("link", { name: "Verschieben oder absagen" }).getAttribute("href")).toContain("/book/manage/#");
   });
 
+  it("step 157: a Russian browser gets the page in Russian, emails in English; the switch offers four languages", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["ru-RU", "de-DE"], configurable: true });
+    at("/book/eugen/demo");
+    const start = new Date(Date.now() + 2 * 86_400_000);
+    start.setUTCHours(9, 0, 0, 0);
+    api.type.mockResolvedValue({ person, type, legal: { imprintUrl: null, privacyUrl: null } });
+    api.slots.mockResolvedValue({ slots: [start.toISOString()] });
+    api.book.mockResolvedValue({ status: "confirmed", start: start.toISOString(), end: new Date(start.getTime() + 1_800_000).toISOString(), title: "Demo", ics: "BEGIN:VCALENDAR", manageUrl: `https://acme.test/book/manage/#${TOKEN}` });
+    render(<BookingPage />);
+
+    expect(await screen.findByText("Выберите день и время")).toBeTruthy();
+    await waitFor(() => expect(document.documentElement.lang).toBe("ru"));
+    const switcher = screen.getByRole("group", { name: "Язык" });
+    expect([...switcher.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["DE", "EN", "RU", "UK"]);
+    // Times in the page's language.
+    const ru = (d: Date) => new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(d);
+    const time = await screen.findByRole("button", { name: ru(start) }).catch(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Следующий месяц" }));
+      return screen.findByRole("button", { name: ru(start) });
+    });
+    fireEvent.click(time);
+    fireEvent.change(screen.getByLabelText(/^Имя и фамилия/), { target: { value: "Иван Петров" } });
+    fireEvent.change(screen.getByLabelText(/^Эл. почта/), { target: { value: "ivan@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+    expect(await screen.findByText("Вы записаны")).toBeTruthy();
+    // The platform writes German or English until step 157 part D.
+    expect(api.book).toHaveBeenCalledWith("eugen", "demo", expect.objectContaining({ locale: "en" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "UK" }));
+    expect(await screen.findByText("Вас записано")).toBeTruthy();
+  });
+
   it("step 77: asks for the company when required and sends it with the page address", async () => {
     at("/book/eugen/demo?utm_source=newsletter&utm_campaign=herbst");
     const start = new Date(Date.now() + 2 * 86_400_000);

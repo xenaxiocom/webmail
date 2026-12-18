@@ -314,13 +314,23 @@ export function timeZones(first: string[] = []): string[] {
   return [...new Set([...first.filter(Boolean), ...all])];
 }
 
-/** The page's language: German or English (browser), unless chosen. */
-export function guestLocale(): "de" | "en" {
+/** The languages of the guest pages (booking, meeting, webinar): step 157 adds Russian and Ukrainian. */
+export const GUEST_LANGS = ["de", "en", "ru", "uk"] as const;
+export type GuestLang = (typeof GUEST_LANGS)[number];
+
+/** A guest language from a locale such as "ru-RU", or null for any other language. */
+export function guestLangOf(locale: string | undefined | null): GuestLang | null {
+  const base = locale?.toLowerCase().split("-")[0];
+  return (GUEST_LANGS as readonly string[]).includes(base ?? "") ? (base as GuestLang) : null;
+}
+
+/** The page's language: the browser's first one the guest pages speak, else English, unless chosen. */
+export function guestLocale(): GuestLang {
   if (typeof navigator === "undefined") return "de";
   const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
   for (const l of langs) {
-    if (l?.toLowerCase().startsWith("de")) return "de";
-    if (l?.toLowerCase().startsWith("en")) return "en";
+    const lang = guestLangOf(l);
+    if (lang) return lang;
   }
   return "en";
 }
