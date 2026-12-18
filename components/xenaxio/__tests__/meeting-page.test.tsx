@@ -143,6 +143,19 @@ describe("step 78: meeting page", () => {
     expect(api.knock).not.toHaveBeenCalled();
   });
 
+  it("step 157: registration in Russian asks the platform for English emails", async () => {
+    api.info.mockResolvedValue(webinar);
+    api.register.mockResolvedValue({ ok: true });
+    render(<MeetingPage />);
+    expect(await screen.findByText("Neuigkeiten aus dem Produkt.")).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "RU" })));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Ваше имя" }), { target: { value: "Ирина" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Ваш адрес эл. почты" }), { target: { value: "irina@example.org" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Зарегистрироваться" }));
+    await waitFor(() => expect(api.register).toHaveBeenCalledWith(CODE, { name: "Ирина", email: "irina@example.org", locale: "en" }));
+  });
+
   it("step 79, part B: the personal link enters, or cancels", async () => {
     api.info.mockResolvedValue(webinar);
     api.registration.mockResolvedValue({ name: "Erika Muster", cancelled: false });
@@ -195,5 +208,11 @@ describe("step 78: meeting page", () => {
     expect(await screen.findByText("Dieser Link ist abgelaufen.")).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "EN" })));
     expect(screen.getByText("This link has expired.")).toBeInTheDocument();
+    // Step 157: Russian and Ukrainian too, by their code.
+    expect(screen.getAllByRole("button", { name: /^(DE|EN|RU|UK)$/ }).map((b) => b.textContent)).toEqual(["DE", "EN", "RU", "UK"]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "UK" })));
+    expect(await screen.findByText("Термін дії посилання минув.")).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "RU" })));
+    expect(await screen.findByText("Срок действия ссылки истёк.")).toBeInTheDocument();
   });
 });

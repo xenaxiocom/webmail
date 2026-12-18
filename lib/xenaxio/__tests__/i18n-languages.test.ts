@@ -5,6 +5,7 @@ import ru from "../messages-ru.json";
 import uk from "../messages-uk.json";
 import { format, loadXenaxioCatalog, translate } from "../i18n";
 import { intlLocale, mailLocale } from "../bff";
+import { guestLangOf, guestLocale } from "../booking";
 
 // Step 157: Russian and Ukrainian next to German and English.
 
@@ -96,5 +97,19 @@ describe("language helpers", () => {
     expect(intlLocale("en")).toBe("en-GB");
     expect(intlLocale("ru")).toBe("ru-RU");
     expect(intlLocale("uk")).toBe("uk-UA");
+  });
+});
+
+describe("guest pages (booking, meeting, webinar)", () => {
+  it("speak the browser's first language they know, else English", () => {
+    const at = (languages: string[]) => {
+      Object.defineProperty(navigator, "languages", { value: languages, configurable: true });
+      return guestLocale();
+    };
+    expect(at(["uk-UA", "ru-RU"])).toBe("uk");
+    expect(at(["fr-FR", "ru"])).toBe("ru");
+    expect(at(["de-AT"])).toBe("de");
+    expect(at(["fr-FR"])).toBe("en");
+    expect(guestLangOf("pl")).toBeNull();
   });
 });
