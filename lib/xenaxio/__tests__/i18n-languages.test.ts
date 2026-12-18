@@ -21,12 +21,15 @@ function names(text: string): string[] {
 
 describe("xenaxio catalogs", () => {
   const english = new Map(flat(en as Tree));
-  for (const [lang, catalog] of Object.entries({ de, ru, uk }) as [string, Tree][]) {
-    it(`${lang} has the same keys and placeholders as English`, () => {
+  // German is complete; Russian and Ukrainian may lag behind a new English
+  // string, which then shows in English (step 157), but carry no stray keys
+  // and keep the placeholders of every string they have.
+  for (const [lang, catalog, complete] of [["de", de, true], ["ru", ru, false], ["uk", uk, false]] as [string, Tree, boolean][]) {
+    it(`${lang} has the keys and placeholders of English`, () => {
       const own = new Map(flat(catalog));
       expect([...own.keys()].filter((k) => !english.has(k))).toEqual([]);
-      expect([...english.keys()].filter((k) => !own.has(k))).toEqual([]);
-      const wrong = [...english].filter(([k, v]) => names(v).join() !== names(own.get(k) ?? "").join()).map(([k]) => k);
+      if (complete) expect([...english.keys()].filter((k) => !own.has(k))).toEqual([]);
+      const wrong = [...own].filter(([k, v]) => english.has(k) && names(english.get(k)!).join() !== names(v).join()).map(([k]) => k);
       expect(wrong).toEqual([]);
     });
   }

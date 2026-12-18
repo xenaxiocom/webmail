@@ -9,7 +9,7 @@ read it first if you have access.
   changes to upstream files minimal so upstream merges stay easy.
 - The client talks only to the platform API under `/api` (no direct
   connection to the mail server); never import platform code here.
-- User-facing strings: German and English in `lib/xenaxio/messages-*.json`.
+- User-facing strings: German and English in `lib/xenaxio/messages-*.json`; Russian and Ukrainian (`messages-ru/uk.json`, platform step 157) too where you can — a string they lack shows in English.
 - Whatever a person picks for how a page looks (board or list, grouping,
   filters, widths, the open tab, collapsed parts, ...) is stored on the
   platform, not only in the browser: the settings document of step 64
