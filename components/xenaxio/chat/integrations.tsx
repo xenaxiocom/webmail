@@ -3,10 +3,11 @@
 // Step 43, part D: a channel's integrations — incoming webhooks in Slack's
 // format. Anyone in the channel adds one, copies its address into the other
 // service (CI, monitoring, forms, Zapier), gives it a new address or removes it.
-import { IconCopy, IconRefresh, IconTrash } from "@tabler/icons-react";
+import { IconApps, IconCopy, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { useLocale } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/browser-navigation";
+import { type RoomApps, xenaxio } from "@/lib/xenaxio/api";
 import type { Room } from "@/lib/xenaxio/chat/client";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { toast } from "@/stores/toast-store";
@@ -41,6 +42,94 @@ export const chatHooks = {
 /** A ready-to-run test command, like Slack shows one. */
 export function curlExample(url: string): string {
   return `curl -X POST -H 'Content-type: application/json' --data '{"text":"Hallo aus Xenaxio!"}' ${url}`;
+}
+
+/**
+ * Step 156: the company's apps in this channel (Slack-compatible bots). The
+ * channel's managers and the company's admin add and remove them; the others
+ * see which apps read along.
+ */
+function RoomAppsSection({ roomId }: { roomId: string }) {
+  const t = useXT();
+  const { confirm } = useChatDialogs();
+  const [data, setData] = useState<RoomApps | null>(null);
+  const [pick, setPick] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => {
+    xenaxio.roomApps(roomId).then(setData, () => setData({ apps: [], available: [], canManage: false }));
+  }, [roomId]);
+  useEffect(load, [load]);
+  const run = async (job: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await job();
+      load();
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      toast.error(code === "chat_app_external_room" ? t("chat.apps_external") : t("chat.error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!data || (!data.apps.length && !data.canManage)) return null;
+  return (
+    <section className="mb-5 border-b border-border pb-4">
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+        <IconApps size={16} aria-hidden />
+        {t("chat.apps_title")}
+      </h3>
+      <p className="mt-1 text-xs text-muted-foreground">{t("chat.apps_intro")}</p>
+      <div className="mt-2 space-y-2">
+        {data.apps.length === 0 && <p className="text-sm text-muted-foreground">{t("chat.apps_none")}</p>}
+        {data.apps.map((a) => (
+          <div key={a.id} className="flex items-center gap-2 rounded-md border border-border p-2 text-sm">
+            <span className="rounded bg-muted px-1.5 text-[0.625rem] font-semibold uppercase text-muted-foreground">{t("chat.app")}</span>
+            <span className="min-w-0 flex-1 truncate">
+              <span className="font-semibold">{a.name}</span>
+              {a.description && <span className="text-muted-foreground"> · {a.description}</span>}
+            </span>
+            {data.canManage && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => (await confirm({ title: t("chat.apps_remove"), message: t("chat.apps_remove_confirm", { name: a.name }), confirmText: t("chat.apps_remove"), variant: "destructive" })) && void run(() => xenaxio.removeRoomApp(roomId, a.id))}
+                className="rounded p-1 text-destructive hover:bg-accent"
+                title={t("chat.apps_remove")}
+                aria-label={t("chat.apps_remove")}
+              >
+                <IconTrash size={16} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {data.canManage && data.available.length > 0 && (
+        <form
+          className="mt-2 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pick) void run(async () => {
+              await xenaxio.addRoomApp(roomId, pick);
+              setPick("");
+            });
+          }}
+        >
+          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t("chat.apps_pick")} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm">
+            <option value="">{t("chat.apps_pick")}</option>
+            {data.available.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+          <button type="submit" disabled={busy || !pick} className="h-9 shrink-0 rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50">
+            {t("chat.apps_add")}
+          </button>
+        </form>
+      )}
+      {data.canManage && <p className="mt-2 text-xs text-muted-foreground">{t("chat.apps_note")}</p>}
+    </section>
+  );
 }
 
 export function IntegrationsDialog({ room, roomName, onClose }: { room: Room; roomName: string; onClose: () => void }) {
@@ -84,6 +173,7 @@ export function IntegrationsDialog({ room, roomName, onClose }: { room: Room; ro
 
   return (
     <Modal title={t("chat.hooks_title", { name: roomName })} onClose={onClose} wide>
+      <RoomAppsSection roomId={room.id} />
       <p className="text-sm text-muted-foreground">{t("chat.hooks_intro")}</p>
       <form
         className="mt-3 flex gap-2"
