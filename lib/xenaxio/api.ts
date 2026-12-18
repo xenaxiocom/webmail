@@ -1270,9 +1270,46 @@ export interface FlowConnection {
   baseUrl: string | null;
   hasSecret: boolean;
 }
+/** Stage E4: a field of the form that starts a run with a button ("Neuer Vorgang"). */
+export interface FlowFormField {
+  name: string;
+  /** A field type of the template: "string", "number", "date", …, or the list of allowed values. */
+  type: unknown;
+}
+/** Stage E4: a problem the check finds in a draft ("steps.approve.decide.options: …"). */
+export interface FlowProblem {
+  path: string;
+  message: string;
+  severity: "error" | "warning";
+}
+export interface FlowVersion {
+  version: number;
+  state: "draft" | "active" | "archived";
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  activatedAt: string | null;
+}
+/** Stage E4: the template of a flow as JSON; a draft may not pass the check yet. */
+export type FlowTemplateJson = Record<string, unknown>;
+export interface FlowDraftState {
+  active: { version: number; template: FlowTemplateJson } | null;
+  draft: { version: number; template: FlowTemplateJson; updatedAt: string; problems: FlowProblem[] } | null;
+}
+export interface FlowNeeds {
+  params: string[];
+  connections: string[];
+  telegram: boolean;
+}
 export interface FlowDetail extends FlowInstallation {
   people: FlowPerson[];
   connections: FlowConnection[];
+  /** Stage E4: where the flow came from (template, empty, file, copy, ai). */
+  origin: { kind: string; [key: string]: unknown } | null;
+  /** Stage E4: the draft being edited, with the number of errors the check finds. */
+  draft: { version: number; updatedAt: string; errors: number } | null;
+  /** Stage E4: how a run of the active version starts; null before a version is switched on. */
+  start: { kind: "message" | "mail" | "schedule" | "webhook" | "manual"; fields: FlowFormField[] } | null;
 }
 export interface FlowRunSummary {
   id: string;
@@ -1333,7 +1370,7 @@ export interface FlowsOverview {
   templates: FlowTemplateInfo[];
   installations: FlowInstallation[];
   /** Stage E2, part C: flows I work in as a person (their runs, not their settings). */
-  working?: { id: string; flow: string; title: string; status: "active" | "paused" }[];
+  working?: { id: string; flow: string; title: string; status: "active" | "paused"; start?: FlowDetail["start"] }[];
   employees: FlowEmployee[];
   /** Shared mailboxes this employee may send from: the only ones their flows may write from. */
   mailboxes: { id: string; email: string }[];
@@ -1796,6 +1833,16 @@ export const xenaxio = {
     overview: (all = false) => request<FlowsOverview>("GET", `/api/flows${all ? "?all=1" : ""}`),
     flow: (id: string) => request<FlowDetail>("GET", `${FLOW}/${encodeURIComponent(id)}`),
     install: (flow: string, language: string, title?: string) => request<FlowDetail>("POST", "/api/flows", { flow, language, ...(title ? { title } : {}) }),
+    // Stage E4: a flow without a template (empty, or from a file someone shared); a draft until a version is switched on.
+    create: (body: { from: "empty" | "file"; language: string; title?: string; template?: FlowTemplateJson }) => request<FlowDetail>("POST", "/api/flows", body),
+    draft: (id: string) => request<FlowDraftState>("GET", `${FLOW}/${encodeURIComponent(id)}/draft`),
+    saveDraft: (id: string, template: FlowTemplateJson) => request<FlowDraftState>("PUT", `${FLOW}/${encodeURIComponent(id)}/draft`, { template }),
+    discardDraft: (id: string) => request<FlowDraftState>("DELETE", `${FLOW}/${encodeURIComponent(id)}/draft`),
+    versions: (id: string) => request<{ versions: FlowVersion[] }>("GET", `${FLOW}/${encodeURIComponent(id)}/versions`),
+    activate: (id: string, version: number) => request<FlowDetail & { needs: FlowNeeds }>("POST", `${FLOW}/${encodeURIComponent(id)}/versions/${version}/activate`, {}),
+    duplicate: (id: string, title?: string) => request<FlowDetail>("POST", `${FLOW}/${encodeURIComponent(id)}/duplicate`, title ? { title } : {}),
+    templateFileUrl: (id: string, version?: number) => `${FLOW}/${encodeURIComponent(id)}/file${version ? `?version=${version}` : ""}`,
+    startRun: (id: string, body: { card: Record<string, unknown> } | { text: string }) => request<FlowRunSummary>("POST", `${FLOW}/${encodeURIComponent(id)}/runs`, body),
     update: (id: string, body: { title?: string; params?: Record<string, unknown>; language?: string; status?: "active" | "paused"; sendsPerHour?: number }) =>
       request<FlowDetail>("PUT", `${FLOW}/${encodeURIComponent(id)}`, body),
     remove: (id: string) => request<{ ok: true }>("DELETE", `${FLOW}/${encodeURIComponent(id)}`),

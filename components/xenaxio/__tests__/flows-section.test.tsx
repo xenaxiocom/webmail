@@ -19,13 +19,21 @@ const flows = vi.hoisted(() => ({
   fileUrl: vi.fn((runId: string, n: number) => `/api/flows/runs/${runId}/files/${n}`),
   sendAs: vi.fn(async () => ({ on: false, expiresAt: null })),
   setSendAs: vi.fn(async (on: boolean) => ({ on, expiresAt: on ? "2027-01-28T00:00:00Z" : null })),
+  // Stage E4.
+  create: vi.fn(),
+  versions: vi.fn(async () => ({ versions: [] as FlowVersion[] })),
+  activate: vi.fn(),
+  discardDraft: vi.fn(),
+  duplicate: vi.fn(),
+  startRun: vi.fn(),
+  templateFileUrl: vi.fn((id: string, version?: number) => `/api/flows/${id}/file${version ? `?version=${version}` : ""}`),
 }));
 vi.mock("@/lib/xenaxio/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/xenaxio/api")>()),
   xenaxio: { flows },
 }));
 
-import { type FlowDetail, type FlowsOverview, type FlowTask, XenaxioApiError } from "@/lib/xenaxio/api";
+import { type FlowDetail, type FlowsOverview, type FlowTask, type FlowVersion, XenaxioApiError } from "@/lib/xenaxio/api";
 import { FlowsSection } from "../flows/flows-app";
 
 const overview = (patch: Partial<FlowsOverview> = {}): FlowsOverview => ({
@@ -71,6 +79,9 @@ const detail = (patch: Partial<FlowDetail> = {}): FlowDetail => ({
   owners: [{ id: "u1", name: "Olena", email: "olena@bau.ua" }],
   people: [],
   connections: [],
+  origin: { kind: "template", flow: "procurement", version: 1 },
+  draft: null,
+  start: { kind: "message", fields: [] },
   ...patch,
 });
 
@@ -176,6 +187,59 @@ describe("Flows section (step F1.1)", () => {
     await waitFor(() => expect(flows.answerTask).toHaveBeenCalledWith("k2", "approve", undefined));
     expect(await screen.findByText(/Schon entschieden/)).toBeTruthy();
     expect(await screen.findByText("Nichts wartet auf Ihre Entscheidung.")).toBeTruthy();
+  });
+
+  it("starts an empty flow, switches its draft on and starts a case with the form (stage E4)", async () => {
+    flows.overview.mockResolvedValueOnce(overview());
+    render(<FlowsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Flow" }));
+    fireEvent.click(screen.getByLabelText(/^Leer/));
+    fireEvent.change(screen.getByLabelText("Name des Flows"), { target: { value: "Anschaffung" } });
+    const empty = detail({ id: "f2", flow: "anschaffung", title: "Anschaffung", version: 0, status: "paused", origin: { kind: "empty" }, draft: { version: 1, updatedAt: "2026-12-18T10:00:00Z", errors: 0 }, start: null, paramDefs: {} });
+    flows.create.mockResolvedValueOnce(empty);
+    flows.overview.mockResolvedValue(overview({ installations: [empty] }));
+    flows.flow.mockResolvedValue(empty);
+    flows.runs.mockResolvedValue({ runs: [] });
+    flows.versions.mockResolvedValue({ versions: [{ version: 1, state: "draft", createdBy: "Olena", createdAt: "2026-12-18T10:00:00Z", updatedAt: "2026-12-18T10:00:00Z", activatedAt: null }] });
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(flows.create).toHaveBeenCalledWith({ from: "empty", language: "de", title: "Anschaffung" }));
+    expect(await screen.findByText(/Dieser Flow ist ein Entwurf/)).toBeTruthy();
+    expect(await screen.findByText("Version 1")).toBeTruthy();
+
+    // Switching the draft on: the flow then starts with a form.
+    const on = { ...empty, version: 1, status: "active" as const, draft: null, start: { kind: "manual" as const, fields: [{ name: "item", type: "string" }, { name: "price", type: "number" }, { name: "kind", type: ["small", "big"] }] } };
+    flows.activate.mockResolvedValueOnce({ ...on, needs: { params: [], connections: [], telegram: false } });
+    flows.flow.mockResolvedValue(on);
+    flows.versions.mockResolvedValue({ versions: [{ version: 1, state: "active", createdBy: "Olena", createdAt: "2026-12-18T10:00:00Z", updatedAt: "2026-12-18T10:00:00Z", activatedAt: "2026-12-18T10:05:00Z" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Aktivieren" }));
+    await waitFor(() => expect(flows.activate).toHaveBeenCalledWith("f2", 1));
+    expect(await screen.findByText("Version 1 ist aktiv.")).toBeTruthy();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Vorgang" }));
+    fireEvent.change(screen.getByLabelText("Item"), { target: { value: "Laptop" } });
+    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "1200.50" } });
+    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "big" } });
+    flows.startRun.mockResolvedValueOnce({ id: "r1", number: "1", status: "done" });
+    fireEvent.click(screen.getByRole("button", { name: "Vorgang starten" }));
+    await waitFor(() => expect(flows.startRun).toHaveBeenCalledWith("f2", { card: { item: "Laptop", price: 1200.5, kind: "big" } }));
+    expect(await screen.findByText("Vorgang №1 gestartet.")).toBeTruthy();
+  });
+
+  it("creates a flow from a pasted file and refuses what is not a JSON object (stage E4)", async () => {
+    flows.overview.mockResolvedValueOnce(overview());
+    render(<FlowsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Flow" }));
+    fireEvent.click(screen.getByLabelText(/^Datei einfügen/));
+    fireEvent.change(screen.getByLabelText("oder JSON hier einfügen"), { target: { value: "[1, 2]" } });
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    expect(await screen.findByText("Das ist kein gültiges JSON-Objekt.")).toBeTruthy();
+    expect(flows.create).not.toHaveBeenCalledWith(expect.objectContaining({ from: "file" }));
+    const file = { flow: "trip", version: 1, start: "done", steps: { done: { end: "done" } } };
+    fireEvent.change(screen.getByLabelText("oder JSON hier einfügen"), { target: { value: JSON.stringify(file) } });
+    flows.create.mockResolvedValueOnce(detail({ id: "f3", title: "Trip", version: 0, draft: { version: 1, updatedAt: "2026-12-18T10:00:00Z", errors: 0 }, start: null }));
+    flows.overview.mockResolvedValue(overview());
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(flows.create).toHaveBeenCalledWith({ from: "file", language: "de", title: undefined, template: file }));
   });
 
   it("says when the company has no flows", async () => {
