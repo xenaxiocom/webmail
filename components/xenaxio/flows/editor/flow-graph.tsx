@@ -110,7 +110,7 @@ const StepCard = memo(function StepCard({ data, selected }: NodeProps<StepNode>)
           {data.title !== data.id && <span className="font-mono"> · {data.id}</span>}
         </span>
       </span>
-      {data.start && <span className="rounded bg-primary px-1.5 text-[10px] font-medium uppercase text-primary-foreground">{data.startLabel}</span>}
+      {data.start && <span className="rounded bg-primary px-1.5 text-[0.625rem] font-medium uppercase text-primary-foreground">{data.startLabel}</span>}
       {data.errors > 0 && (
         <span className="rounded-full bg-destructive px-1.5 text-xs font-medium text-destructive-foreground" title={data.errorsLabel}>
           {data.errors}
