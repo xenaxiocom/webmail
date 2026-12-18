@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { CopyButton } from "@/components/xenaxio/copy-button";
 import { Notice } from "@/components/xenaxio/ui";
 import { type CalendarFeed, type CalendarSubscription, errorText, xenaxio } from "@/lib/xenaxio/api";
-import { XENAXIO_BFF } from "@/lib/xenaxio/bff";
+import { XENAXIO_BFF, intlLocale } from "@/lib/xenaxio/bff";
 import { useXT } from "@/lib/xenaxio/i18n";
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b"];
@@ -31,7 +31,7 @@ const primary = "inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-
 function useWhen() {
   const locale = useLocale();
   return useCallback(
-    (iso: string) => new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)),
+    (iso: string) => new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)),
     [locale],
   );
 }

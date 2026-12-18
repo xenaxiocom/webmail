@@ -3,11 +3,11 @@ import { matchSupportedLocale } from './locale-matcher';
 import { useLocaleStore } from '@/stores/locale-store';
 import { XENAXIO_BFF, XENAXIO_LOCALES } from '@/lib/xenaxio/bff';
 
-// xenaxio: only DE/EN exist (spec W6); a browser in any other language gets
+// xenaxio: only DE/EN/RU/UK exist (spec W6, step 157); a browser in any other language gets
 // the default instead of a locale whose pages the build does not have.
 const detectableLocales = XENAXIO_BFF ? XENAXIO_LOCALES : routing.locales;
 
-/** xenaxio: a stored or synced choice outside DE/EN counts as "auto". */
+/** xenaxio: a stored or synced choice outside the product's languages counts as "auto". */
 export function isUsableLocaleChoice(choice: string | null | undefined): choice is string {
   if (!choice || choice === 'auto') return false;
   return !XENAXIO_BFF || XENAXIO_LOCALES.includes(choice);

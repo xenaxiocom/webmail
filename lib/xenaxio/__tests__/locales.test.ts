@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// The xenaxio build only has DE/EN pages (spec W6, LITE_LOCALES=en,de). A
-// browser in Russian used to switch the app to /ru/..., which is a 404.
+// The xenaxio build only has DE/EN/RU/UK pages (spec W6, step 157,
+// LITE_LOCALES=en,de,ru,uk). A browser in another language used to switch the
+// app to a locale the build has no pages for, which is a 404.
 
 function setBrowserLanguages(languages: string[]) {
   vi.stubGlobal('navigator', { languages, language: languages[0] });
@@ -19,25 +20,35 @@ afterEach(() => {
 });
 
 describe('locale detection in the xenaxio build', () => {
-  it('ignores browser languages other than DE/EN', async () => {
+  it('ignores browser languages the product does not have', async () => {
     const { detectBrowserLocale } = await loadDetect(true);
-    setBrowserLanguages(['ru-RU', 'ru', 'en-US']);
+    setBrowserLanguages(['fr-FR', 'fr', 'en-US']);
     expect(detectBrowserLocale('en')).toBe('en');
-    setBrowserLanguages(['ru', 'de-DE']);
+    setBrowserLanguages(['fr', 'de-DE']);
     expect(detectBrowserLocale('en')).toBe('de');
   });
 
-  it('treats a stored choice outside DE/EN as auto', async () => {
+  it('picks Russian and Ukrainian from the browser (step 157)', async () => {
+    const { detectBrowserLocale } = await loadDetect(true);
+    setBrowserLanguages(['ru-RU', 'ru', 'en-US']);
+    expect(detectBrowserLocale('en')).toBe('ru');
+    setBrowserLanguages(['uk-UA', 'de-DE']);
+    expect(detectBrowserLocale('en')).toBe('uk');
+  });
+
+  it('treats a stored choice outside the product languages as auto', async () => {
     const { isUsableLocaleChoice } = await loadDetect(true);
-    expect(isUsableLocaleChoice('ru')).toBe(false);
+    expect(isUsableLocaleChoice('fr')).toBe(false);
     expect(isUsableLocaleChoice('auto')).toBe(false);
     expect(isUsableLocaleChoice('de')).toBe(true);
+    expect(isUsableLocaleChoice('ru')).toBe(true);
+    expect(isUsableLocaleChoice('uk')).toBe(true);
   });
 
   it('keeps upstream behaviour without the BFF flag', async () => {
     const { detectBrowserLocale, isUsableLocaleChoice } = await loadDetect(false);
-    setBrowserLanguages(['ru-RU']);
-    expect(detectBrowserLocale('en')).toBe('ru');
-    expect(isUsableLocaleChoice('ru')).toBe(true);
+    setBrowserLanguages(['fr-FR']);
+    expect(detectBrowserLocale('en')).toBe('fr');
+    expect(isUsableLocaleChoice('fr')).toBe(true);
   });
 });

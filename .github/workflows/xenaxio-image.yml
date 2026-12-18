@@ -53,7 +53,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=AGPL-3.0-only
           build-args: |
-            LITE_LOCALES=en,de
+            LITE_LOCALES=en,de,ru,uk
             LITE_APP_NAME=Xenaxio
             GIT_COMMIT=${{ github.sha }}
           # No build cache: any job on main can write the Actions cache, and a
