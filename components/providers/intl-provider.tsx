@@ -16,6 +16,7 @@ import { LITE_ENGLISH, LiteRouteSkeleton } from './lite-intl-assets';
 import { fillIn } from '@/i18n/first-screen';
 import { afterSignInPage } from '@/lib/sign-in-hold';
 import { rebrandMessages } from '@/lib/xenaxio/brand';
+import { loadXenaxioCatalog, withXenaxioCatalog } from '@/lib/xenaxio/i18n';
 
 type Messages = Record<string, unknown>;
 
@@ -50,11 +51,12 @@ export const LOCALE_LOADERS: Record<string, () => Promise<Messages>> = {
   pl: () => import('@/locales/pl/common.json').then((m) => withEnglishFallback(m.default)),
   pt: () => import('@/locales/pt/common.json').then((m) => withEnglishFallback(m.default)),
   ro: () => import('@/locales/ro/common.json').then((m) => withEnglishFallback(m.default)),
-  ru: () => import('@/locales/ru/common.json').then((m) => withEnglishFallback(m.default)),
+  // xenaxio step 157: our strings of the language come with its catalog.
+  ru: withXenaxioCatalog('ru', () => import('@/locales/ru/common.json').then((m) => withEnglishFallback(m.default))),
   sk: () => import('@/locales/sk/common.json').then((m) => withEnglishFallback(m.default)),
   th: () => import('@/locales/th/common.json').then((m) => withEnglishFallback(m.default)),
   tr: () => import('@/locales/tr/common.json').then((m) => withEnglishFallback(m.default)),
-  uk: () => import('@/locales/uk/common.json').then((m) => withEnglishFallback(m.default)),
+  uk: withXenaxioCatalog('uk', () => import('@/locales/uk/common.json').then((m) => withEnglishFallback(m.default))),
   vi: () => import('@/locales/vi/common.json').then((m) => addPlainLanguage('vi', m.default)).then(withEnglishFallback),
   zh: () => import('@/locales/zh/common.json').then((m) => withEnglishFallback(m.default)),
   'zh-TW': () => import('@/locales/zh-TW/common.json').then((m) => withEnglishFallback(m.default)),
@@ -148,6 +150,19 @@ export function IntlProvider({ locale: initialLocale, messages: initialMessages,
       clearTimeout(timer);
       clearTimeout(retry);
     };
+    // Once, for the catalog the server sent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // xenaxio step 157: a catalog the server sent (not Lite) came without our
+  // strings of a lazily loaded language; draw again once they are here.
+  useEffect(() => {
+    if (!seed) return;
+    let cancelled = false;
+    loadXenaxioCatalog(initialLocale).then(() => {
+      if (!cancelled) setCatalog((prev) => (prev && prev.locale === initialLocale ? { ...prev } : prev));
+    }, () => {});
+    return () => { cancelled = true; };
     // Once, for the catalog the server sent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

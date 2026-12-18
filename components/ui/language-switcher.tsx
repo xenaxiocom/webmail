@@ -51,7 +51,7 @@ const sortedLanguages = [
   ...LANGUAGES.slice(1).sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base' })),
 ];
 
-// xenaxio: the product supports German and English only (spec W6).
+// xenaxio: the product's languages only (spec W6, step 157: DE, EN, RU, UK).
 export const languages = XENAXIO_BFF
   ? sortedLanguages.filter((l) => l.value === 'auto' || XENAXIO_LOCALES.includes(l.value))
   : sortedLanguages;

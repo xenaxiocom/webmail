@@ -4,6 +4,7 @@
 import { apiFetch } from "@/lib/browser-navigation";
 import type { AssistantDevice, AssistantPositions, AssistantSpot } from "@/lib/xenaxio/assistant-position";
 import { tapStats } from "@/lib/xenaxio/stats";
+import { mailLocale } from "@/lib/xenaxio/bff";
 
 export class XenaxioApiError extends Error {
   constructor(
@@ -1617,7 +1618,7 @@ export const xenaxio = {
     request<Me & { portalUrl: string; url?: string }>("POST", "/api/auth/login", {
       email,
       password,
-      ...(locale === "de" || locale === "en" ? { locale } : {}),
+      ...(mailLocale(locale) ? { locale: mailLocale(locale) } : {}),
       ...(add ? { add: true, next: add.next } : {}),
     }).then(tapStats("sign-in")),
   /** Step 17: whose address this is (no sign-in needed). */
@@ -1648,7 +1649,7 @@ export const xenaxio = {
     request<Me>("POST", "/api/rooms/onboarding", input).then(tapStats("invitation-accepted")),
   roomsLink: (kind: "invite" | "reset", token: string) => request<RoomsLinkInfo>("GET", `/api/rooms/link?kind=${kind}&token=${encodeURIComponent(token)}`),
   roomsUseLink: (kind: "invite" | "reset", token: string, password: string, locale?: string) =>
-    request<Me>("POST", "/api/rooms/link", { kind, token, password, ...(locale === "de" || locale === "en" ? { locale } : {}) }).then(kind === "invite" ? tapStats("invitation-accepted") : (me) => me),
+    request<Me>("POST", "/api/rooms/link", { kind, token, password, ...(mailLocale(locale) ? { locale: mailLocale(locale) } : {}) }).then(kind === "invite" ? tapStats("invitation-accepted") : (me) => me),
   roomsForgot: (email: string) => request<{ ok: true }>("POST", "/api/rooms/password/forgot", { email }),
   roomsPeople: () => request<{ people: RoomsPerson[]; limit: number | null; chatDomain: string | null; plan?: RoomsPlanInfo | null }>("GET", "/api/admin/rooms/people"),
   // --- Step 97: sign-up without the operator (XenRooms Free) ---
