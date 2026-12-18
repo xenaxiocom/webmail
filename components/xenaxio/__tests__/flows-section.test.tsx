@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Step F1.1: the Flows section of an employee — create a flow from a template
 // with its own name and language, then give it people of the company.
@@ -27,14 +27,21 @@ const flows = vi.hoisted(() => ({
   duplicate: vi.fn(),
   startRun: vi.fn(),
   templateFileUrl: vi.fn((id: string, version?: number) => `/api/flows/${id}/file${version ? `?version=${version}` : ""}`),
+  draft: vi.fn(),
+  saveDraft: vi.fn(),
 }));
+// Stage E4, part B: the editor's graph is tested on its own (flow-editor.test.tsx).
+vi.mock("@/components/xenaxio/flows/editor/flow-graph", () => ({ FlowGraph: () => null, Palette: () => null }));
 vi.mock("@/lib/xenaxio/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/xenaxio/api")>()),
-  xenaxio: { flows },
+  xenaxio: { flows, toolPermissions: vi.fn(async () => ({ tools: [], groups: [], externalConfirm: "app" })) },
 }));
 
 import { type FlowDetail, type FlowsOverview, type FlowTask, type FlowVersion, XenaxioApiError } from "@/lib/xenaxio/api";
 import { FlowsSection } from "../flows/flows-app";
+
+// The editor puts ?flow=…&tab=editor in the address; each test starts without it.
+beforeEach(() => window.history.replaceState(null, "", "/"));
 
 const overview = (patch: Partial<FlowsOverview> = {}): FlowsOverview => ({
   enabled: true,
@@ -201,9 +208,16 @@ describe("Flows section (step F1.1)", () => {
     flows.flow.mockResolvedValue(empty);
     flows.runs.mockResolvedValue({ runs: [] });
     flows.versions.mockResolvedValue({ versions: [{ version: 1, state: "draft", createdBy: "Olena", createdAt: "2026-12-18T10:00:00Z", updatedAt: "2026-12-18T10:00:00Z", activatedAt: null }] });
+    const tpl = { flow: "anschaffung", version: 1, title: "Anschaffung", trigger: { manual: { fields: [] } }, card: {}, start: "done", steps: { done: { end: "done" } } };
+    flows.draft.mockResolvedValue({ active: null, draft: { version: 1, template: tpl, updatedAt: "2026-12-18T10:00:00Z", problems: [] } });
     fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await waitFor(() => expect(flows.create).toHaveBeenCalledWith({ from: "empty", language: "de", title: "Anschaffung" }));
+    // A new empty flow opens in the editor, with the link the tools give.
+    expect(await screen.findByRole("tab", { name: "Ablauf" })).toBeTruthy();
+    expect(window.location.search).toBe("?flow=f2&tab=editor");
+    fireEvent.click(screen.getByRole("button", { name: "Zurück zur Liste" }));
     expect(await screen.findByText(/Dieser Flow ist ein Entwurf/)).toBeTruthy();
+    expect(window.location.search).toBe("?flow=f2");
     expect(await screen.findByText("Version 1")).toBeTruthy();
 
     // Switching the draft on: the flow then starts with a form.

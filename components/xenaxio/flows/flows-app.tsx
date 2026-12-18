@@ -39,6 +39,7 @@ import {
 import { setFlowsNavEnabled, setFlowsWaiting } from "@/lib/xenaxio/flows-nav";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { NewRun, Versions, type FlowStart } from "@/components/xenaxio/flows/flow-versions";
+import { FlowEditor } from "@/components/xenaxio/flows/editor/flow-editor";
 import { redirectToLogin, saveRedirectAfterLogin, useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 
@@ -823,7 +824,7 @@ function WorkingItem({ flow, openRunId }: { flow: { id: string; title: string; s
 }
 
 /** One flow, loaded when opened. */
-function FlowPanel({ id, overview, onListChanged, openRunId }: { id: string; overview: FlowsOverview; onListChanged: () => Promise<void>; openRunId: string | null }) {
+function FlowPanel({ id, overview, onListChanged, openRunId, onEdit }: { id: string; overview: FlowsOverview; onListChanged: () => Promise<void>; openRunId: string | null; onEdit: (id: string) => void }) {
   const t = useXT();
   const [flow, setFlow] = useState<FlowDetail | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
@@ -856,6 +857,9 @@ function FlowPanel({ id, overview, onListChanged, openRunId }: { id: string; ove
   return (
     <div className="mt-4 space-y-6">
       <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => onEdit(flow.id)}>
+          {t("flows.edit")}
+        </Button>
         {flow.status === "active" ? (
           <Button size="sm" variant="outline" onClick={() => void act(() => xenaxio.flows.update(flow.id, { status: "paused" }), t("flows.paused"))}>
             {t("flows.pause")}
@@ -957,12 +961,14 @@ function FlowItem({
   initiallyOpen,
   onListChanged,
   openRunId,
+  onEdit,
 }: {
   inst: FlowInstallation;
   overview: FlowsOverview;
   initiallyOpen: boolean;
   onListChanged: () => Promise<void>;
   openRunId: string | null;
+  onEdit: (id: string) => void;
 }) {
   const t = useXT();
   const [open, setOpen] = useState(initiallyOpen);
@@ -978,7 +984,7 @@ function FlowItem({
         </span>
         <span className={inst.status === "active" ? "text-sm text-success" : "text-sm text-muted-foreground"}>{t(`flows.status_${inst.status}`)}</span>
       </summary>
-      {open && <FlowPanel id={inst.id} overview={overview} onListChanged={onListChanged} openRunId={openRunId} />}
+      {open && <FlowPanel id={inst.id} overview={overview} onListChanged={onListChanged} openRunId={openRunId} onEdit={onEdit} />}
     </details>
   );
 }
@@ -1100,6 +1106,8 @@ export function FlowsSection() {
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [openRun, setOpenRun] = useState<string | null>(null);
+  // Stage E4: the editor of a flow (?flow=<id>&tab=editor, the link the tools give).
+  const [editing, setEditing] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const reload = useCallback(async () => {
     try {
@@ -1117,12 +1125,26 @@ export function FlowsSection() {
   }, [reload]);
   // The admin's page links here with ?flow=<id>: open that one.
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("flow");
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get("flow");
     if (id) {
       setOpenId(id);
       setAll(true);
+      if (q.get("tab") === "editor") setEditing(id);
     }
   }, []);
+  const edit = (id: string | null) => {
+    const url = new URL(window.location.href);
+    if (id) {
+      url.searchParams.set("flow", id);
+      url.searchParams.set("tab", "editor");
+    } else url.searchParams.delete("tab");
+    window.history.replaceState(window.history.state, "", url.toString());
+    if (!id && editing) setOpenId(editing);
+    setEditing(id);
+    if (!id) void reload();
+  };
+  if (editing && data?.enabled) return <FlowEditor id={editing} onClose={() => edit(null)} />;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6">
@@ -1158,6 +1180,8 @@ export function FlowsSection() {
                 onCreated={(f) => {
                   setCreating(false);
                   setOpenId(f.id);
+                  // Stage E4: an empty flow or one from a file opens in the editor.
+                  if (f.version === 0) edit(f.id);
                   setMsg({ kind: "success", text: t("flows.created", { name: f.title }) });
                   void reload();
                 }}
@@ -1177,7 +1201,7 @@ export function FlowsSection() {
                 <p className="text-sm text-muted-foreground">{t("flows.none")}</p>
               ) : (
                 data.installations.map((inst) => (
-                  <FlowItem key={inst.id} inst={inst} overview={data} initiallyOpen={inst.id === openId} openRunId={inst.id === openId ? openRun : null} onListChanged={reload} />
+                  <FlowItem key={inst.id} inst={inst} overview={data} initiallyOpen={inst.id === openId} openRunId={inst.id === openId ? openRun : null} onListChanged={reload} onEdit={edit} />
                 ))
               )}
             </section>
