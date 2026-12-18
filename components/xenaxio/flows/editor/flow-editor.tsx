@@ -7,13 +7,14 @@
 // on the platform by itself; the platform's check says what is wrong and the
 // editor shows it at the step or field. Only a checked draft is switched on.
 // How the editor looks (tab, width of the step panel, zoom) is kept on the
-// platform (rule 10); colours are theme tokens only (rule 11).
+// platform (rule 10); colours are theme tokens only (rule 11). Part C: "Testen"
+// runs the draft without sending anything; its path shows on the graph.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Viewport } from "@xyflow/react";
-import { ArrowLeft, Undo } from "@/components/icons";
+import { ArrowLeft, FlaskConical, Undo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Notice, Spinner } from "@/components/xenaxio/ui";
-import { errorText, type FlowDetail, type FlowProblem, type FlowTemplateJson, xenaxio } from "@/lib/xenaxio/api";
+import { errorText, type FlowDetail, type FlowProblem, type FlowTemplateJson, type FlowTestRun, xenaxio } from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { useViewPrefs } from "@/lib/xenaxio/view-prefs";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,7 @@ import {
 } from "./model";
 import { CardSection, ConnectionsSection, JsonSection, ParamsSection, SkillsSection, TextsSection, TriggerSection } from "./sections";
 import { StepForm } from "./step-form";
+import { pathOf, TestPanel } from "./test-panel";
 
 export const EDITOR_TABS = ["flow", "card", "trigger", "params", "texts", "skills", "connections", "json"] as const;
 export type EditorTab = (typeof EDITOR_TABS)[number];
@@ -89,6 +91,9 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
   const [showProblems, setShowProblems] = useState(false);
   const [tools, setTools] = useState<string[]>([]);
   const [undo, setUndo] = useState<FlowFile[]>([]);
+  // The test run is an action, not a way the page looks: it stays in this window only.
+  const [testOpen, setTestOpen] = useState(false);
+  const [testRun, setTestRun] = useState<FlowTestRun | null>(null);
   const draftVersionRef = useRef<number | null>(null);
   const fileRef = useRef<FlowFile | null>(null);
   const pending = useRef<FlowFile | null>(null);
@@ -206,6 +211,7 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
       return "step" in place && place.scope === scope && place.step === selected ? [{ rest: place.rest, message: p.message }] : [];
     });
   }, [problems, scope, selected]);
+  const testPath = useMemo(() => (testRun ? pathOf(scope === MAIN ? [testRun] : testRun.branches) : undefined), [testRun, scope]);
   const sectionProblems = useCallback(
     (prefix: string) => problems.filter((p) => p.path === prefix || p.path.startsWith(`${prefix}.`)).map((p) => p.message),
     [problems],
@@ -269,6 +275,12 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
     setShowProblems(false);
   };
   const selStep = selected ? steps[selected] : undefined;
+  const showStep = (step: string) => {
+    const where = [MAIN, ...subflowNames(file)].find((s) => step in scopeOf(file, s).steps);
+    if (where === undefined) return;
+    setScope(where);
+    setSelected(step);
+  };
   const sectionProps = { file, onChange: change, languages, problems: sectionProblems };
 
   return (
@@ -292,6 +304,19 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
           </Button>
           <Button size="sm" variant={errors.length ? "outline" : "ghost"} className={cn(errors.length > 0 && "text-destructive")} onClick={() => setShowProblems((v) => !v)} aria-expanded={showProblems}>
             {errors.length ? t("flow_editor.problems_n", { count: errors.length }) : t("flow_editor.problems_none")}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-pressed={testOpen}
+            title={t("flow_editor.test_hint")}
+            onClick={() => {
+              setView({ tab: "flow" });
+              setTestOpen(true);
+            }}
+          >
+            <FlaskConical className="mr-1 h-4 w-4" />
+            {t("flow_editor.test")}
           </Button>
           <Button size="sm" disabled={!draftVersion || errors.length > 0 || status === "saving"} onClick={() => void activate()} title={errors.length ? t("flow_editor.activate_errors") : undefined}>
             {t("flow_editor.activate")}
@@ -376,10 +401,33 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
                   const a = actionOf(st);
                   if ((a === "parallel" || a === "subprocess") && isObj(st?.[a]) && typeof (st[a] as { run?: unknown }).run === "string") openSubflow((st[a] as { run: string }).run);
                 }}
+                path={testPath}
               />
             )}
           </div>
-          {selected && selStep && (
+          {testOpen ? (
+            <>
+              <Resizer width={view.panel} onWidth={(panel) => setView({ panel })} label={t("flow_editor.panel_width")} />
+              <aside className="shrink-0 overflow-y-auto border-l border-border p-4" style={{ width: view.panel }} aria-label={t("flow_editor.test_title")}>
+                <TestPanel
+                  flowId={id}
+                  file={file}
+                  language={language}
+                  run={testRun}
+                  onRun={setTestRun}
+                  onSelectStep={showStep}
+                  onClose={() => {
+                    setTestOpen(false);
+                    setTestRun(null);
+                  }}
+                  beforeStart={save}
+                  disabled={errors.length ? t("flow_editor.test_errors") : undefined}
+                />
+              </aside>
+            </>
+          ) : (
+            selected &&
+            selStep && (
             <>
               <Resizer width={view.panel} onWidth={(panel) => setView({ panel })} label={t("flow_editor.panel_width")} />
               <aside className="shrink-0 overflow-y-auto border-l border-border p-4" style={{ width: view.panel }} aria-label={t("flow_editor.step")}>
@@ -408,6 +456,7 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
                 />
               </aside>
             </>
+            )
           )}
         </div>
       ) : (

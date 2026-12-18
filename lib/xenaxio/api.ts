@@ -1340,6 +1340,58 @@ export interface FlowRunDetail extends FlowRunSummary {
   journal: FlowJournalEntry[];
   files: FlowFile[];
 }
+/** Stage E4, part C: what a test run waits for; the author answers for whoever it is. */
+export interface FlowTestWait {
+  kind: "ask" | "reply" | "message" | "time" | "decide" | "confirm" | "children";
+  id: string;
+  who?: string[];
+  options?: string[];
+  draft?: { channel: string; to: string[]; subject: string | null; text: string };
+  pending?: string[];
+  total?: number;
+}
+/** Stage E4, part C: one step of a test run's path, with the card fields it set. */
+export interface FlowTraceEntry {
+  step: string;
+  kind: "run" | "event";
+  at: string;
+  out: string;
+  set?: Record<string, unknown>;
+  error?: string;
+}
+/** Stage E4, part C: what a test run would have sent (a message, a changing call, a tool). */
+export interface FlowTestSend {
+  step: string;
+  at: string;
+  kind: "message" | "http" | "tool";
+  channel?: string;
+  to?: string[];
+  from?: string;
+  subject?: string;
+  text: string;
+  call?: string;
+}
+export interface FlowTestRunPart {
+  id: string;
+  number: string;
+  status: FlowRunSummary["status"];
+  result: string | null;
+  step: string;
+  wait: FlowTestWait | null;
+  card: Record<string, unknown>;
+  trace: FlowTraceEntry[];
+  sent: FlowTestSend[];
+  timers: { key: string; at: string }[];
+  updatedAt: string;
+}
+export interface FlowTestRun extends FlowTestRunPart {
+  flowId: string;
+  version: number;
+  createdAt: string;
+  branches: (FlowTestRunPart & { parent: string | null })[];
+  journal: FlowJournalEntry[];
+}
+export type FlowTestStart = { trigger?: "manual" | "message" | "mail" | "schedule" | "webhook"; card?: Record<string, unknown>; text?: string; subject?: string };
 /** Stage E2, part C: a decision or confirmation waiting for me ("Wartet auf mich"). */
 export interface FlowTask {
   key: string;
@@ -1843,6 +1895,12 @@ export const xenaxio = {
     duplicate: (id: string, title?: string) => request<FlowDetail>("POST", `${FLOW}/${encodeURIComponent(id)}/duplicate`, title ? { title } : {}),
     templateFileUrl: (id: string, version?: number) => `${FLOW}/${encodeURIComponent(id)}/file${version ? `?version=${version}` : ""}`,
     startRun: (id: string, body: { card: Record<string, unknown> } | { text: string }) => request<FlowRunSummary>("POST", `${FLOW}/${encodeURIComponent(id)}/runs`, body),
+    // Stage E4, part C: test runs of the draft — nothing goes out; the author answers for everyone and moves time on.
+    test: (id: string, body: FlowTestStart) => request<FlowTestRun>("POST", `${FLOW}/${encodeURIComponent(id)}/tests`, body),
+    testState: (runId: string) => request<FlowTestRun>("GET", `${FLOW}/tests/${encodeURIComponent(runId)}`),
+    testAnswer: (runId: string, body: { branch?: string; option?: string; comment?: string; text?: string; subject?: string }) =>
+      request<FlowTestRun>("POST", `${FLOW}/tests/${encodeURIComponent(runId)}/answer`, body),
+    testForward: (runId: string) => request<FlowTestRun>("POST", `${FLOW}/tests/${encodeURIComponent(runId)}/forward`, {}),
     update: (id: string, body: { title?: string; params?: Record<string, unknown>; language?: string; status?: "active" | "paused"; sendsPerHour?: number }) =>
       request<FlowDetail>("PUT", `${FLOW}/${encodeURIComponent(id)}`, body),
     remove: (id: string) => request<{ ok: true }>("DELETE", `${FLOW}/${encodeURIComponent(id)}`),
