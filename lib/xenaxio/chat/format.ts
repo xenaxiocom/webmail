@@ -341,9 +341,61 @@ export interface ChatApp {
   icon: string | null;
 }
 
-/** Bots of integrations have addresses like @xenaxio.hook.1a2b3c4d5e6f:company.de. */
+/** Bots of integrations have addresses like @xenaxio.hook.1a2b3c4d5e6f:company.de; apps' bots (step 156) @xenaxio.app.…. */
 export function isAppSender(userId: string): boolean {
-  return /^@xenaxio\.hook\.[0-9a-f]+:/.test(userId);
+  return /^@xenaxio\.(hook|app)\.[0-9a-f]+:/.test(userId);
+}
+
+// ---------------------------------------------------------------------------
+// Step 156, part D: buttons of apps (Slack's Block Kit), in "com.xenaxio.blocks".
+
+export interface ChatButton {
+  actionId: string;
+  text: string;
+  value?: string;
+  style?: "primary" | "danger";
+  /** A link button opens the page; the others ask the app. */
+  url?: string;
+}
+export type ChatBlock = { type: "html"; html: string } | { type: "actions"; blockId: string; buttons: ChatButton[] };
+
+const str = (v: unknown, max: number): string | null => (typeof v === "string" && v.length > 0 && v.length <= max ? v : null);
+function webUrl(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 3000) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The blocks of an app's message, checked field by field (they come from outside); null without buttons. */
+export function chatBlocksOf(content: Record<string, unknown>): ChatBlock[] | null {
+  const raw = content["com.xenaxio.blocks"] as { v?: unknown; blocks?: unknown } | undefined;
+  if (!raw || typeof raw !== "object" || raw.v !== 1 || !Array.isArray(raw.blocks)) return null;
+  const out: ChatBlock[] = [];
+  for (const b of raw.blocks.slice(0, 60) as Record<string, unknown>[]) {
+    if (!b || typeof b !== "object") continue;
+    if (b.type === "html") {
+      const html = str(b.html, 60_000);
+      if (html) out.push({ type: "html", html });
+    } else if (b.type === "actions" && Array.isArray(b.buttons)) {
+      const blockId = str(b.blockId, 255);
+      if (!blockId) continue;
+      const buttons: ChatButton[] = [];
+      for (const x of b.buttons.slice(0, 25) as Record<string, unknown>[]) {
+        const actionId = str(x?.actionId, 255);
+        const text = str(x?.text, 75);
+        if (!actionId || !text) continue;
+        const url = webUrl(x.url);
+        const value = str(x.value, 2000);
+        buttons.push({ actionId, text, ...(value ? { value } : {}), ...(x.style === "primary" || x.style === "danger" ? { style: x.style } : {}), ...(url ? { url } : {}) });
+      }
+      if (buttons.length) out.push({ type: "actions", blockId, buttons });
+    }
+  }
+  return out.some((b) => b.type === "actions") ? out : null;
 }
 
 export function appOf(content: Record<string, unknown>, sender: string): ChatApp | null {

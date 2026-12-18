@@ -134,6 +134,8 @@ export const LITE_API_STRING_ALLOWLIST = [
   "/api/chat/settings",
   "/api/chat/rooms",
   "/api/chat/report",
+  // Step 156, part D: a click on an app's button (components/xenaxio/chat/app-blocks.tsx).
+  "/api/chat/apps",
   // Step 140: chat translation (components/xenaxio/chat/translation.tsx; /lookup and /prefs below it).
   "/api/chat/translate",
   "/api/admin/chat/federation",

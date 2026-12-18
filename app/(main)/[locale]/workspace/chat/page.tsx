@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice, Spinner } from "@/components/xenaxio/ui";
 import { ChannelsAdmin } from "@/components/xenaxio/chat/channels-admin";
+import { ChatAppsAdmin } from "@/components/xenaxio/chat/apps-admin";
 import { FederationAdmin } from "@/components/xenaxio/chat/federation-admin";
 import { EmojiAdmin } from "@/components/xenaxio/chat/groups-admin";
 import { ImageCheckAdmin } from "@/components/xenaxio/chat/image-check-admin";
@@ -109,6 +110,8 @@ function ChatSettings() {
       {data.state === "active" && <EmojiAdmin />}
       {/* Step 108, part C3: pictures in the chat checked by Xenaxio's own model. */}
       {data.state === "active" && <ImageCheckAdmin />}
+      {/* Step 156: apps that speak Slack's API (bots, Botkontor's handover). */}
+      {data.state === "active" && <ChatAppsAdmin />}
       {/* Step 43, part E: other companies (federation), once the chat runs. */}
       {data.state === "active" && <FederationAdmin />}
     </div>
