@@ -11,7 +11,8 @@ import type { ChatClient, Message, Room } from "@/lib/xenaxio/chat/client";
 import { BY_FIELD, isPlatformAccount, serverOfUser } from "@/lib/xenaxio/chat/client";
 import { reportMessage } from "@/lib/xenaxio/chat/api";
 import { isJumboEmoji } from "@/lib/xenaxio/chat/emoji";
-import { appOf, firstLink, forwardedOf, forwardParts, messageHtml, mentionsUser, plainPreview, sharedEmailOf, textContent } from "@/lib/xenaxio/chat/format";
+import { appOf, chatBlocksOf, firstLink, forwardedOf, forwardParts, isAppSender, messageHtml, mentionsUser, plainPreview, sharedEmailOf, textContent } from "@/lib/xenaxio/chat/format";
+import { AppBlocks } from "./app-blocks";
 import { useChatDialogs } from "./dialogs";
 import { useChatStore } from "@/lib/xenaxio/chat/store";
 import { useXT } from "@/lib/xenaxio/i18n";
@@ -198,7 +199,9 @@ function Body({ message, me, onMention, onEditSnippet, onHistory }: { message: M
   if (call) return <CallCard code={call.code} roomId={message.roomId} title="" dm={dm} mine={message.sender === me} />;
   // An e-mail shared into the chat: what the person wrote, then the card.
   const email = sharedEmailOf(c);
-  const html = email ? (email.note ? messageHtml({ body: email.note }, channels) : "") : messageHtml(c, channels);
+  // Step 156, part D: an app's message with buttons shows its blocks instead of the HTML.
+  const blocks = !email && isAppSender(message.sender) ? chatBlocksOf(c) : null;
+  const html = blocks ? "" : email ? (email.note ? messageHtml({ body: email.note }, channels) : "") : messageHtml(c, channels);
   // Step 99, part E: the first outside link gets a preview.
   const link = !email && c.msgtype === "m.text" && typeof c.body === "string" ? firstLink(c.body, typeof window === "undefined" ? null : window.location.origin) : null;
   // Step 87: a few emoji alone are shown large.
@@ -223,7 +226,7 @@ function Body({ message, me, onMention, onEditSnippet, onHistory }: { message: M
       }}
     >
       {c.msgtype === "m.emote" && <span>* {name(message.sender)} </span>}
-      {html && <RichHtml html={html} />}
+      {blocks ? <AppBlocks blocks={blocks} roomId={message.roomId} eventId={message.id} channels={channels} /> : html && <RichHtml html={html} />}
       {message.edited && (
         // Step 99, part E: the earlier versions.
         <button type="button" onClick={onHistory} className="ml-1 text-xs text-muted-foreground hover:underline" title={t("chat.edit_history")}>

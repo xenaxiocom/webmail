@@ -312,6 +312,54 @@ export interface CatchAll {
 export type CatchAllTarget = { userId: string } | { sharedMailboxId: string } | null;
 
 /** Step 43: the company's chat as the admin sees it. */
+/** Step 156: an app in Rooms that speaks Slack's API (bot token and signing secret are only shown on creation / on request). */
+export const CHAT_APP_EVENTS = ["message", "app_mention", "reaction_added", "member_joined_channel"] as const;
+export type ChatAppEvent = (typeof CHAT_APP_EVENTS)[number];
+export interface ChatAppInfo {
+  id: string;
+  name: string;
+  description: string;
+  botUserId: string;
+  tokenHint: string;
+  eventUrl: string | null;
+  interactivityUrl: string | null;
+  events: ChatAppEvent[];
+  readEmails: boolean;
+  externalRooms: boolean;
+  enabled: boolean;
+  eventsOff: boolean;
+  failingSince: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  rooms: string[];
+  recent: { delivered: number; failed: number; pending: number };
+}
+export interface ChatAppInput {
+  name: string;
+  description?: string;
+  eventUrl?: string | null;
+  interactivityUrl?: string | null;
+  events?: ChatAppEvent[];
+  readEmails?: boolean;
+  externalRooms?: boolean;
+}
+export interface ChatAppDelivery {
+  id: string;
+  type: string;
+  status: "pending" | "delivered" | "failed" | "cancelled";
+  attempts: number;
+  createdAt: string;
+  lastAt: string | null;
+  nextAt: string | null;
+  lastStatus: number | null;
+  lastError: string | null;
+}
+export interface RoomApps {
+  apps: { id: string; name: string; description: string; botUserId: string }[];
+  available: { id: string; name: string; description: string }[];
+  canManage: boolean;
+}
+
 export interface ChatAdmin {
   available: boolean;
   state: "off" | "provisioning" | "active" | "disabled" | "error";
@@ -1747,6 +1795,21 @@ export const xenaxio = {
   chatAdmin: () => request<ChatAdmin>("GET", "/api/admin/chat"),
   setChatAdmin: (enabled: boolean) => request<ChatAdmin>("PUT", "/api/admin/chat", { enabled }),
   setChatAi: (enabled: boolean) => request<ChatAdmin>("PUT", "/api/admin/chat/ai", { enabled }),
+  /** Step 156: apps in Rooms (Slack-compatible). */
+  chatApps: () => request<{ apps: ChatAppInfo[]; api: string }>("GET", "/api/admin/chat/apps"),
+  createChatApp: (input: ChatAppInput) => request<{ app: ChatAppInfo; token: string; signingSecret: string }>("POST", "/api/admin/chat/apps", input),
+  updateChatApp: (id: string, change: Partial<ChatAppInput> & { enabled?: boolean }) => request<ChatAppInfo>("PATCH", `/api/admin/chat/apps/${encodeURIComponent(id)}`, change),
+  rotateChatAppToken: (id: string) => request<{ token: string; app: ChatAppInfo }>("POST", `/api/admin/chat/apps/${encodeURIComponent(id)}/token`),
+  rotateChatAppSecret: (id: string) => request<{ signingSecret: string }>("POST", `/api/admin/chat/apps/${encodeURIComponent(id)}/secret`),
+  chatAppSecret: (id: string) => request<{ signingSecret: string }>("GET", `/api/admin/chat/apps/${encodeURIComponent(id)}/secret`),
+  removeChatApp: (id: string) => request<{ ok: true }>("DELETE", `/api/admin/chat/apps/${encodeURIComponent(id)}`),
+  chatAppDeliveries: (id: string) => request<{ entries: ChatAppDelivery[] }>("GET", `/api/admin/chat/apps/${encodeURIComponent(id)}/deliveries`),
+  retryChatAppDelivery: (id: string, deliveryId: string) => request<{ ok: true }>("POST", `/api/admin/chat/apps/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/retry`),
+  roomApps: (roomId: string) => request<RoomApps>("GET", `/api/chat/rooms/${encodeURIComponent(roomId)}/apps`),
+  addRoomApp: (roomId: string, appId: string) => request<RoomApps>("POST", `/api/chat/rooms/${encodeURIComponent(roomId)}/apps`, { appId }),
+  removeRoomApp: (roomId: string, appId: string) => request<{ ok: true }>("DELETE", `/api/chat/rooms/${encodeURIComponent(roomId)}/apps/${encodeURIComponent(appId)}`),
+  /** Part D: a click on an app's button; the app answers within 3 seconds. */
+  chatAppAction: (body: { roomId: string; eventId: string; blockId: string; actionId: string }) => request<{ ok: true }>("POST", "/api/chat/apps/action", body),
   /** Step 63: every channel of the company, and changing one as the company admin. */
   chatChannels: () => request<{ channels: ChatChannelAdmin[] }>("GET", "/api/admin/chat/channels"),
   changeChatChannel: (roomId: string, change: ChatChannelChange) => request<ChatChannelAdmin>("PATCH", `/api/admin/chat/channels/${encodeURIComponent(roomId)}`, change),

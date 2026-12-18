@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appOf, chatLinkTarget, emailShareContent, messageHtml, mentionsUser, plainPreview, sharedEmailOf, textContent, toHtml } from "../format";
+import { appOf, chatBlocksOf, chatLinkTarget, isAppSender, emailShareContent, messageHtml, mentionsUser, plainPreview, sharedEmailOf, textContent, toHtml } from "../format";
 
 describe("composer text → message", () => {
   it("sends plain text without HTML", () => {
@@ -116,5 +116,56 @@ describe("#channel links (step 99)", () => {
     expect(chatLinkTarget(`https://other.de/de/chat/?room=%21gen%3Aacme.de`, origin)).toBeNull();
     expect(chatLinkTarget(`${origin}/de/chat/?room=%21gen%3Aacme.de&as=u2`, origin)).toBeNull();
     expect(chatLinkTarget(`${origin}/de/mail/?room=%21gen%3Aacme.de`, origin)).toBeNull();
+  });
+});
+
+describe("buttons of apps (step 156, part D)", () => {
+  it("knows the bots of apps and integrations", () => {
+    expect(isAppSender("@xenaxio.app.1a2b3c:acme.de")).toBe(true);
+    expect(isAppSender("@xenaxio.hook.1a2b3c:acme.de")).toBe(true);
+    expect(isAppSender("@lea:acme.de")).toBe(false);
+  });
+
+  it("checks every field of the blocks", () => {
+    const content = {
+      "com.xenaxio.blocks": {
+        v: 1,
+        blocks: [
+          { type: "html", html: "<b>Neue Anfrage</b>" },
+          {
+            type: "actions",
+            blockId: "b1",
+            buttons: [
+              { actionId: "accept", text: "Übernehmen", value: "c1", style: "primary" },
+              { actionId: "open", text: "Öffnen", url: "https://crm.example/c1" },
+              { actionId: "bad", text: "Böse", url: "javascript:alert(1)", style: "weird" },
+              { actionId: "", text: "leer" },
+              { actionId: "long", text: "x".repeat(76) },
+            ],
+          },
+          { type: "actions", buttons: [{ actionId: "a", text: "ohne blockId" }] },
+          { type: "script", html: "<script>" },
+        ],
+      },
+    };
+    expect(chatBlocksOf(content)).toEqual([
+      { type: "html", html: "<b>Neue Anfrage</b>" },
+      {
+        type: "actions",
+        blockId: "b1",
+        buttons: [
+          { actionId: "accept", text: "Übernehmen", value: "c1", style: "primary" },
+          { actionId: "open", text: "Öffnen", url: "https://crm.example/c1" },
+          { actionId: "bad", text: "Böse" },
+        ],
+      },
+    ]);
+  });
+
+  it("returns null without buttons or with another version", () => {
+    expect(chatBlocksOf({})).toBeNull();
+    expect(chatBlocksOf({ "com.xenaxio.blocks": { v: 2, blocks: [{ type: "actions", blockId: "b", buttons: [{ actionId: "a", text: "A" }] }] } })).toBeNull();
+    expect(chatBlocksOf({ "com.xenaxio.blocks": { v: 1, blocks: [{ type: "html", html: "nur Text" }] } })).toBeNull();
+    expect(chatBlocksOf({ "com.xenaxio.blocks": { v: 1, blocks: "x" } })).toBeNull();
   });
 });
