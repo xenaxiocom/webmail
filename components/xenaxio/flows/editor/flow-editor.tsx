@@ -11,10 +11,10 @@
 // runs the draft without sending anything; its path shows on the graph.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Viewport } from "@xyflow/react";
-import { ArrowLeft, FlaskConical, Undo } from "@/components/icons";
+import { ArrowLeft, FlaskConical, Sparkles, Undo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Notice, Spinner } from "@/components/xenaxio/ui";
-import { errorText, type FlowDetail, type FlowProblem, type FlowTemplateJson, type FlowTestRun, xenaxio } from "@/lib/xenaxio/api";
+import { errorText, type FlowDetail, type FlowProblem, type FlowTemplateJson, type FlowTestRun, type FlowWritten, xenaxio } from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { useViewPrefs } from "@/lib/xenaxio/view-prefs";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,7 @@ import {
 } from "./model";
 import { CardSection, ConnectionsSection, JsonSection, ParamsSection, SkillsSection, TextsSection, TriggerSection } from "./sections";
 import { StepForm } from "./step-form";
+import { DescribeBar, WrittenView } from "./describe";
 import { pathOf, TestPanel } from "./test-panel";
 
 export const EDITOR_TABS = ["flow", "card", "trigger", "params", "texts", "skills", "connections", "json"] as const;
@@ -76,7 +77,7 @@ function tabOf(section: string): EditorTab {
 
 type Status = "saved" | "saving" | "unsaved" | "error";
 
-export function FlowEditor({ id, onClose }: { id: string; onClose: () => void }) {
+export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: string; onClose: () => void; written?: FlowWritten | null }) {
   const t = useXT();
   const [view, setView] = useViewPrefs("flows.editor", parseView);
   const [vp, setVp] = useViewPrefs(`flows.editor.${id}`, parseViewport);
@@ -94,6 +95,9 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
   // The test run is an action, not a way the page looks: it stays in this window only.
   const [testOpen, setTestOpen] = useState(false);
   const [testRun, setTestRun] = useState<FlowTestRun | null>(null);
+  // Part D: "change in words" and what the model wrote last (from the new-flow form, or here).
+  const [describeOpen, setDescribeOpen] = useState(false);
+  const [written, setWritten] = useState<FlowWritten | null>(firstWritten);
   const draftVersionRef = useRef<number | null>(null);
   const fileRef = useRef<FlowFile | null>(null);
   const pending = useRef<FlowFile | null>(null);
@@ -305,6 +309,10 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
           <Button size="sm" variant={errors.length ? "outline" : "ghost"} className={cn(errors.length > 0 && "text-destructive")} onClick={() => setShowProblems((v) => !v)} aria-expanded={showProblems}>
             {errors.length ? t("flow_editor.problems_n", { count: errors.length }) : t("flow_editor.problems_none")}
           </Button>
+          <Button size="sm" variant="outline" aria-pressed={describeOpen} title={t("flow_editor.describe_hint")} onClick={() => setDescribeOpen((v) => !v)}>
+            <Sparkles className="mr-1 h-4 w-4" />
+            {t("flow_editor.describe")}
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -323,9 +331,35 @@ export function FlowEditor({ id, onClose }: { id: string; onClose: () => void })
           </Button>
         </div>
       </header>
+      {describeOpen && (
+        <DescribeBar
+          id={id}
+          before={() => save()}
+          onClose={() => setDescribeOpen(false)}
+          onWritten={(r) => {
+            const tpl = r.draft?.template ?? null;
+            // The model's draft is one more step back for "Rückgängig".
+            const prev = fileRef.current;
+            if (prev) setUndo((u) => [...u.slice(-(UNDO_MAX - 1)), prev]);
+            fileRef.current = tpl;
+            if (tpl) setFile(tpl);
+            setProblems(r.draft?.problems ?? []);
+            setDraftVersion(r.draft?.version ?? null);
+            draftVersionRef.current = r.draft?.version ?? null;
+            setStatus("saved");
+            setWritten(r.written);
+            setTestRun(null);
+          }}
+        />
+      )}
       {msg && (
         <div className="px-4 pt-2">
           <Notice kind={msg.kind}>{msg.text}</Notice>
+        </div>
+      )}
+      {written && (
+        <div className="px-4 pt-2">
+          <WrittenView written={written} onClose={() => setWritten(null)} />
         </div>
       )}
       {showProblems && (

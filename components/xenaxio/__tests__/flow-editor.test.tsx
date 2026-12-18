@@ -13,6 +13,7 @@ const flows = vi.hoisted(() => ({
   test: vi.fn(),
   testAnswer: vi.fn(),
   testForward: vi.fn(),
+  describe: vi.fn(),
 }));
 vi.mock("@/lib/xenaxio/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/xenaxio/api")>()),
@@ -244,3 +245,40 @@ describe("test run (stage E4, part C)", () => {
   });
 });
 
+describe("change in words (stage E4, part D)", () => {
+  it("sends the sentence, shows the new draft with what changed and goes back with Undo", async () => {
+    const changed = { ...template(), steps: { ...template().steps, mail: { send: { to: "params.hr" }, next: "boss" }, boss: { send: { to: "params.boss" }, next: "done" } } };
+    flows.describe.mockResolvedValueOnce({
+      ...state(changed, []),
+      written: { ok: true, attempts: 1, summary: "Der Chef bekommt eine Kopie.", errors: [], changes: [{ change: "added", part: "step", name: "boss" }, { change: "changed", part: "step", name: "mail" }, { change: "changed", part: "title" }] },
+    });
+    render(<FlowEditor id="f1" onClose={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Mit Worten ändern" }));
+    const bar = await screen.findByTestId("flow-describe");
+    fireEvent.change(within(bar).getByLabelText("Was soll sich ändern?"), { target: { value: "Der Chef bekommt eine Kopie" } });
+    fireEvent.click(within(bar).getByRole("button", { name: "Ändern" }));
+    await waitFor(() => expect(flows.describe).toHaveBeenCalledWith("f1", "Der Chef bekommt eine Kopie"));
+    expect(await screen.findByTestId("flow-node-boss")).toBeTruthy();
+    const written = screen.getByTestId("flow-written");
+    expect(written.textContent).toContain("Der Chef bekommt eine Kopie.");
+    expect(written.textContent).toContain("Schritt „boss“ hinzugefügt");
+    expect(written.textContent).toContain("Titel geändert");
+    expect(written.textContent).toContain("besteht die Prüfung");
+    // No errors any more: the draft can be switched on; Undo brings the earlier one back.
+    expect(screen.getByRole("button", { name: "Aktivieren" })).toHaveProperty("disabled", false);
+    fireEvent.click(screen.getByRole("button", { name: "Rückgängig" }));
+    await waitFor(() => expect(screen.queryByTestId("flow-node-boss")).toBeNull());
+  });
+
+  it("says when the company has no model, and keeps the draft", async () => {
+    const { XenaxioApiError } = await import("@/lib/xenaxio/api");
+    flows.describe.mockRejectedValueOnce(new XenaxioApiError(409, "flow_ai_unavailable"));
+    render(<FlowEditor id="f1" onClose={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Mit Worten ändern" }));
+    const bar = await screen.findByTestId("flow-describe");
+    fireEvent.change(within(bar).getByLabelText("Was soll sich ändern?"), { target: { value: "egal" } });
+    fireEvent.click(within(bar).getByRole("button", { name: "Ändern" }));
+    expect(await within(bar).findByText("Für Ihre Firma ist kein KI-Modell eingerichtet.")).toBeTruthy();
+    expect(screen.getByTestId("flow-node-mail")).toBeTruthy();
+  });
+});

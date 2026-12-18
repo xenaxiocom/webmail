@@ -26,6 +26,7 @@ import {
   errorText,
   type FlowConnection,
   type FlowDetail,
+  type FlowWritten,
   type FlowInstallation,
   type FlowParamDef,
   type FlowRunDetail,
@@ -989,11 +990,13 @@ function FlowItem({
   );
 }
 
-function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; onCreated: (f: FlowDetail) => void; onCancel: () => void }) {
+function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; onCreated: (f: FlowDetail & { written?: FlowWritten }) => void; onCancel: () => void }) {
   const t = useXT();
   const locale = useLocale();
-  // Stage E4: a flow from a template of the library, empty, or from a file someone shared.
-  const [from, setFrom] = useState<"template" | "empty" | "file">(overview.templates.length ? "template" : "empty");
+  // Stage E4: a flow from a template of the library, empty, from a file someone shared, or from words (part D).
+  const [from, setFrom] = useState<"template" | "empty" | "file" | "ai">(overview.templates.length ? "template" : "empty");
+  const [description, setDescription] = useState("");
+  const [busy, setBusy] = useState(false);
   const [flow, setFlow] = useState(overview.templates[0]?.flow ?? "");
   const tpl = overview.templates.find((x) => x.flow === flow);
   const [language, setLanguage] = useState(FLOW_LANGUAGES.includes(locale) ? locale : "en");
@@ -1002,10 +1005,13 @@ function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; o
   const [msg, setMsg] = useState<Msg>(null);
   const create = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setMsg(null);
+    setBusy(true);
     try {
       const name = title.trim() || undefined;
-      if (from === "template") onCreated(await xenaxio.flows.install(flow, language, name));
+      if (from === "ai") onCreated(await xenaxio.flows.create({ from: "ai", language, title: name, description: description.trim() }));
+      else if (from === "template") onCreated(await xenaxio.flows.install(flow, language, name));
       else if (from === "empty") onCreated(await xenaxio.flows.create({ from: "empty", language, title: name }));
       else {
         let template: unknown;
@@ -1023,6 +1029,8 @@ function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; o
       }
     } catch (err) {
       setMsg({ kind: "error", text: errorText(t, err) });
+    } finally {
+      setBusy(false);
     }
   };
   const readFile = (f: File | undefined) => {
@@ -1045,12 +1053,27 @@ function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; o
   return (
     <form onSubmit={create} className="space-y-4 rounded-lg border border-border bg-card p-4">
       <h2 className="text-lg font-semibold">{t("flows.new")}</h2>
-      <fieldset className="grid gap-2 sm:grid-cols-3">
+      <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="sr-only">{t("flows.new_from")}</legend>
         {choice("empty", t("flows.new_empty"), t("flows.new_empty_hint"))}
         {overview.templates.length > 0 && choice("template", t("flows.new_template"), t("flows.new_template_hint"))}
+        {choice("ai", t("flows.new_ai"), t("flows.new_ai_hint"))}
         {choice("file", t("flows.new_file"), t("flows.new_file_hint"))}
       </fieldset>
+      {from === "ai" && (
+        <Field label={t("flows.ai_description")} hint={t("flows.ai_note")} htmlFor="new-flow-description">
+          <textarea
+            id="new-flow-description"
+            rows={5}
+            maxLength={4000}
+            className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            placeholder={t("flows.ai_placeholder")}
+            value={description}
+            disabled={busy}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </Field>
+      )}
       {from === "template" && (
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t("flows.template")}</legend>
@@ -1086,8 +1109,8 @@ function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; o
         </Field>
       </div>
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={(from === "template" && !flow) || (from === "file" && !file.trim())}>
-          {t("flows.create")}
+        <Button type="submit" size="sm" disabled={busy || (from === "template" && !flow) || (from === "file" && !file.trim()) || (from === "ai" && !description.trim())}>
+          {busy && from === "ai" ? t("flows.ai_writing") : t("flows.create")}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
           {t("flows.cancel")}
@@ -1108,6 +1131,8 @@ export function FlowsSection() {
   const [openRun, setOpenRun] = useState<string | null>(null);
   // Stage E4: the editor of a flow (?flow=<id>&tab=editor, the link the tools give).
   const [editing, setEditing] = useState<string | null>(null);
+  // Part D: what the model wrote for a flow made from words, shown when its editor opens.
+  const [written, setWritten] = useState<FlowWritten | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const reload = useCallback(async () => {
     try {
@@ -1144,7 +1169,17 @@ export function FlowsSection() {
     setEditing(id);
     if (!id) void reload();
   };
-  if (editing && data?.enabled) return <FlowEditor id={editing} onClose={() => edit(null)} />;
+  if (editing && data?.enabled)
+    return (
+      <FlowEditor
+        id={editing}
+        written={written}
+        onClose={() => {
+          setWritten(null);
+          edit(null);
+        }}
+      />
+    );
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6">
@@ -1179,6 +1214,7 @@ export function FlowsSection() {
                 onCancel={() => setCreating(false)}
                 onCreated={(f) => {
                   setCreating(false);
+                  setWritten(f.written ?? null);
                   setOpenId(f.id);
                   // Stage E4: an empty flow or one from a file opens in the editor.
                   if (f.version === 0) edit(f.id);

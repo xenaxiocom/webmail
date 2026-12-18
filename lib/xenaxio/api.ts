@@ -1296,6 +1296,19 @@ export interface FlowDraftState {
   active: { version: number; template: FlowTemplateJson } | null;
   draft: { version: number; template: FlowTemplateJson; updatedAt: string; problems: FlowProblem[] } | null;
 }
+/** Stage E4, part D: what the company's model wrote from words, and what changed. */
+export interface FlowChange {
+  change: "added" | "removed" | "changed";
+  part: "title" | "trigger" | "start" | "step" | "card" | "param" | "directory" | "connection" | "skill" | "text" | "subflow";
+  name?: string;
+}
+export interface FlowWritten {
+  ok: boolean;
+  attempts: number;
+  summary: string | null;
+  errors: FlowProblem[];
+  changes: FlowChange[];
+}
 export interface FlowNeeds {
   params: string[];
   connections: string[];
@@ -1886,7 +1899,10 @@ export const xenaxio = {
     flow: (id: string) => request<FlowDetail>("GET", `${FLOW}/${encodeURIComponent(id)}`),
     install: (flow: string, language: string, title?: string) => request<FlowDetail>("POST", "/api/flows", { flow, language, ...(title ? { title } : {}) }),
     // Stage E4: a flow without a template (empty, or from a file someone shared); a draft until a version is switched on.
-    create: (body: { from: "empty" | "file"; language: string; title?: string; template?: FlowTemplateJson }) => request<FlowDetail>("POST", "/api/flows", body),
+    // Part D: "ai" — the company's model writes the draft from the description.
+    create: (body: { from: "empty" | "file" | "ai"; language: string; title?: string; template?: FlowTemplateJson; description?: string }) =>
+      request<FlowDetail & { written?: FlowWritten }>("POST", "/api/flows", body),
+    describe: (id: string, text: string) => request<FlowDraftState & { written: FlowWritten }>("POST", `${FLOW}/${encodeURIComponent(id)}/draft/describe`, { text }),
     draft: (id: string) => request<FlowDraftState>("GET", `${FLOW}/${encodeURIComponent(id)}/draft`),
     saveDraft: (id: string, template: FlowTemplateJson) => request<FlowDraftState>("PUT", `${FLOW}/${encodeURIComponent(id)}/draft`, { template }),
     discardDraft: (id: string) => request<FlowDraftState>("DELETE", `${FLOW}/${encodeURIComponent(id)}/draft`),

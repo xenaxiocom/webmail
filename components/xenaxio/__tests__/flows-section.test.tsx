@@ -256,6 +256,29 @@ describe("Flows section (step F1.1)", () => {
     await waitFor(() => expect(flows.create).toHaveBeenCalledWith({ from: "file", language: "de", title: undefined, template: file }));
   });
 
+  it("writes a flow from a description and opens it in the editor with what the AI wrote (stage E4, part D)", async () => {
+    flows.overview.mockResolvedValueOnce(overview());
+    render(<FlowsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Flow" }));
+    fireEvent.click(screen.getByLabelText(/^Mit KI beschreiben/));
+    expect(screen.getByRole("button", { name: "Anlegen" })).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("Was soll der Flow tun?"), { target: { value: "Urlaub: die Teamleitung entscheidet" } });
+    const tpl = { flow: "urlaub", version: 1, start: "done", steps: { done: { end: "done" } } };
+    flows.create.mockResolvedValueOnce({
+      ...detail({ id: "f4", title: "Urlaubsantrag", version: 0, draft: { version: 1, updatedAt: "2026-12-18T10:00:00Z", errors: 0 }, start: null }),
+      written: { ok: true, attempts: 1, summary: "Urlaubsantrag mit Entscheidung.", errors: [], changes: [{ change: "added", part: "step", name: "done" }] },
+    });
+    flows.flow.mockResolvedValue(detail({ id: "f4", title: "Urlaubsantrag", version: 0, start: null }));
+    flows.draft.mockResolvedValue({ active: null, draft: { version: 1, template: tpl, updatedAt: "2026-12-18T10:00:00Z", problems: [] } });
+    flows.overview.mockResolvedValue(overview());
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(flows.create).toHaveBeenCalledWith({ from: "ai", language: "de", title: undefined, description: "Urlaub: die Teamleitung entscheidet" }));
+    expect(await screen.findByTestId("flow-editor")).toBeTruthy();
+    const written = await screen.findByTestId("flow-written");
+    expect(written.textContent).toContain("Urlaubsantrag mit Entscheidung.");
+    expect(written.textContent).toContain("Schritt „done“ hinzugefügt");
+  });
+
   it("says when the company has no flows", async () => {
     flows.overview.mockRejectedValueOnce(new XenaxioApiError(403, "flows_disabled"));
     render(<FlowsSection />);
