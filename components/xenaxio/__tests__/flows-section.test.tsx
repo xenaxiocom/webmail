@@ -29,6 +29,9 @@ const flows = vi.hoisted(() => ({
   templateFileUrl: vi.fn((id: string, version?: number) => `/api/flows/${id}/file${version ? `?version=${version}` : ""}`),
   draft: vi.fn(),
   saveDraft: vi.fn(),
+  // Step 159.
+  connectors: vi.fn(async () => ({ connectors: [] })),
+  connector: vi.fn(),
 }));
 // Stage E4, part B: the editor's graph is tested on its own (flow-editor.test.tsx).
 vi.mock("@/components/xenaxio/flows/editor/flow-graph", () => ({ FlowGraph: () => null, Palette: () => null }));
@@ -284,5 +287,37 @@ describe("Flows section (step F1.1)", () => {
     render(<FlowsSection />);
     expect(await screen.findByText(/noch nicht freigeschaltet/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Neuer Flow" })).toBeNull();
+  });
+});
+
+describe("Connectors tab of the section (step 159)", () => {
+  it("switches to Connectors, keeps the tab with the person's settings and opens it from the tools' link", async () => {
+    const { useSettingsStore } = await import("@/stores/settings-store");
+    useSettingsStore.setState({ xenaxioViews: {} });
+    flows.overview.mockResolvedValue(overview());
+    flows.connectors.mockResolvedValue({ connectors: [] });
+    const { unmount } = render(<FlowsSection />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Konnektoren" }));
+    expect(await screen.findByRole("heading", { name: "Konnektoren Ihrer Firma" })).toBeTruthy();
+    expect(useSettingsStore.getState().xenaxioViews?.["flows.section"]).toEqual({ tab: "connectors" });
+    expect(window.location.search).toBe("?tab=connectors");
+    expect(screen.queryByRole("button", { name: "Neuer Flow" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Flows" }));
+    expect(useSettingsStore.getState().xenaxioViews?.["flows.section"]).toEqual({ tab: "flows" });
+    unmount();
+
+    window.history.replaceState(null, "", "/flows/?tab=connectors");
+    render(<FlowsSection />);
+    expect(await screen.findByRole("tab", { name: "Konnektoren", selected: true })).toBeTruthy();
+  });
+
+  it("tells the owner the OAuth2 sign-in worked and takes the mark out of the address", async () => {
+    window.history.replaceState(null, "", "/flows/?flow=f1&signed_in=1");
+    flows.overview.mockResolvedValue(overview({ installations: [detail()] }));
+    flows.flow.mockResolvedValue(detail());
+    flows.runs.mockResolvedValue({ runs: [] });
+    render(<FlowsSection />);
+    expect(await screen.findByText(/Angemeldet\. Der Flow ruft den Dienst/)).toBeTruthy();
+    expect(window.location.search).toBe("?flow=f1");
   });
 });

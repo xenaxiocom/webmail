@@ -6,6 +6,7 @@
 // file the graph shows, so a change in one tab is seen in all others at once.
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import type { FlowConnectorSummary } from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { cn } from "@/lib/utils";
 import { isObj, setKey, STEP_ID, type FlowFile, type Json } from "./model";
@@ -464,7 +465,7 @@ export function SkillsSection({ file, onChange, languages, problems }: SectionPr
   );
 }
 
-export function ConnectionsSection({ file, onChange, languages, problems }: SectionProps) {
+export function ConnectionsSection({ file, onChange, languages, problems, connectors = [] }: SectionProps & { connectors?: FlowConnectorSummary[] }) {
   const t = useXT();
   return (
     <div className="max-w-3xl space-y-2">
@@ -475,18 +476,67 @@ export function ConnectionsSection({ file, onChange, languages, problems }: Sect
         problems={problems}
         addLabel={t("flow_editor.connection_add")}
         emptyLabel={t("flow_editor.none")}
-        fresh={() => ({ kind: "http", hosts: [], auth: "api_key" })}
+        fresh={() => {
+          const usable = connectors.find((c) => !c.off && !c.blocked);
+          return usable ? { connector: usable.connector, version: Number(usable.version.split(".")[0]) } : { kind: "http", hosts: [], auth: "api_key" };
+        }}
         onChange={(v) => onChange(setKey(file, "connections", v))}
-        render={(_, v, set) => {
+        render={(name, v, set) => {
           const d = isObj(v) ? v : {};
+          const cid = (part: string) => `flow-connection-${name}-${part}`;
+          // Step 159: a connection to a connector names the connector and its major version; the connector knows hosts and sign-in.
+          const isConnector = typeof d.connector === "string";
+          const texts = { ...(d.label !== undefined ? { label: d.label } : {}), ...(d.note !== undefined ? { note: d.note } : {}) };
+          const kindSelect = (
+            <Row label={t("flow_editor.connection_kind")} htmlFor={cid("kind")}>
+              <select
+                id={cid("kind")}
+                className={inputCls}
+                value={isConnector ? "connector" : String(d.kind ?? "http")}
+                onChange={(e) => {
+                  const kind = e.target.value;
+                  if (kind === "connector") set({ connector: connectors.find((c) => !c.off && !c.blocked)?.connector ?? "", version: 1, ...texts });
+                  else if (isConnector) set({ kind, hosts: [], auth: "api_key", ...texts });
+                  else set({ ...d, kind });
+                }}
+              >
+                <option value="connector">{t("flow_editor.connection_connector")}</option>
+                <option value="http">{t("flow_editor.connection_http")}</option>
+                <option value="mcp">{t("flow_editor.connection_mcp")}</option>
+              </select>
+            </Row>
+          );
+          if (isConnector) {
+            const chosen = connectors.find((c) => c.connector === d.connector);
+            return (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {kindSelect}
+                <Row label={t("flow_editor.connection_connector")} hint={chosen ? chosen.actions.map((a) => a.id).join(", ") : undefined} htmlFor={cid("connector")}>
+                  <select id={cid("connector")} className={inputCls} value={String(d.connector)} onChange={(e) => set({ ...d, connector: e.target.value, version: Number((connectors.find((c) => c.connector === e.target.value)?.version ?? "1").split(".")[0]) })}>
+                    {!chosen && <option value={String(d.connector)}>{String(d.connector) || "—"}</option>}
+                    {connectors.map((c) => (
+                      <option key={c.connector} value={c.connector}>
+                        {c.title} ({c.connector}){c.off ? ` · ${t("connectors.off")}` : c.blocked ? ` · ${t("connectors.blocked")}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </Row>
+                <Row label={t("flow_editor.connection_version")} hint={t("flow_editor.connection_version_hint")} htmlFor={cid("version")}>
+                  <input id={cid("version")} type="number" min={1} className={inputCls} value={typeof d.version === "number" ? d.version : 1} onChange={(e) => set({ ...d, version: Math.max(1, Number(e.target.value) || 1) })} />
+                </Row>
+                <div />
+                <Row label={t("flow_editor.key_label")}>
+                  <TextsInput value={d.label} languages={languages} onChange={(nv) => set(setKey(d, "label", nv))} />
+                </Row>
+                <Row label={t("flow_editor.key_note")}>
+                  <TextsInput value={d.note} languages={languages} onChange={(nv) => set(setKey(d, "note", nv))} />
+                </Row>
+              </div>
+            );
+          }
           return (
             <div className="grid gap-2 sm:grid-cols-2">
-              <Row label={t("flow_editor.connection_kind")}>
-                <select className={inputCls} value={String(d.kind ?? "http")} onChange={(e) => set({ ...d, kind: e.target.value })}>
-                  <option value="http">{t("flow_editor.connection_http")}</option>
-                  <option value="mcp">{t("flow_editor.connection_mcp")}</option>
-                </select>
-              </Row>
+              {kindSelect}
               <Row label={t("flow_editor.connection_auth")}>
                 <select className={inputCls} value={String(d.auth ?? "none")} onChange={(e) => set({ ...d, auth: e.target.value })}>
                   {["none", "api_key", "basic", "bearer", "oauth2"].map((a) => (

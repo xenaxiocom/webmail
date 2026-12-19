@@ -41,6 +41,9 @@ import { setFlowsNavEnabled, setFlowsWaiting } from "@/lib/xenaxio/flows-nav";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { NewRun, Versions, type FlowStart } from "@/components/xenaxio/flows/flow-versions";
 import { FlowEditor } from "@/components/xenaxio/flows/editor/flow-editor";
+import { ConnectorConnection } from "@/components/xenaxio/flows/connector-connection";
+import { ConnectorsTab } from "@/components/xenaxio/flows/connectors";
+import { useViewPrefs } from "@/lib/xenaxio/view-prefs";
 import { redirectToLogin, saveRedirectAfterLogin, useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 
@@ -906,7 +909,7 @@ function FlowPanel({ id, overview, onListChanged, openRunId, onEdit }: { id: str
           <h3 className="text-sm font-medium">{t("flows.connections")}</h3>
           <p className="text-xs text-muted-foreground">{t("flows.connections_hint")}</p>
           {flow.connections.map((c) => (
-            <Connection key={c.name} flow={flow} conn={c} onSaved={saved} />
+            c.kind === "connector" ? <ConnectorConnection key={c.name} flow={flow} conn={c} onSaved={saved} /> : <Connection key={c.name} flow={flow} conn={c} onSaved={saved} />
           ))}
         </div>
       )}
@@ -1121,9 +1124,14 @@ function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; o
   );
 }
 
+type SectionTab = "flows" | "connectors";
+const parseSection = (raw: Record<string, unknown>): { tab: SectionTab } => ({ tab: raw.tab === "connectors" ? "connectors" : "flows" });
+
 /** The section inside the app shell (exported for tests). */
 export function FlowsSection() {
   const t = useXT();
+  // Step 159: Flows and Connectors; the open tab is kept with the person's settings (rule 10).
+  const [view, setView] = useViewPrefs("flows.section", parseSection);
   const [all, setAll] = useState(false);
   const [data, setData] = useState<FlowsOverview | null>(null);
   const [creating, setCreating] = useState(false);
@@ -1157,7 +1165,29 @@ export function FlowsSection() {
       setAll(true);
       if (q.get("tab") === "editor") setEditing(id);
     }
+    // The links of the assistant's tools open the Connectors tab (?tab=connectors&connector=<id>).
+    if (!id && q.get("tab") === "connectors") setView({ tab: "connectors" });
+    if (id && !q.get("tab")) setView({ tab: "flows" });
+    // Step 159: back from an OAuth2 sign-in at a service.
+    if (q.get("signed_in") === "1") setMsg({ kind: "success", text: t("flows.conn_signed_in") });
+    else if (id && q.get("error")) setMsg({ kind: "error", text: t(`errors.${q.get("error")}`) });
+    if (q.has("signed_in") || q.has("error")) {
+      q.delete("signed_in");
+      q.delete("error");
+      const url = new URL(window.location.href);
+      url.search = q.toString();
+      window.history.replaceState(window.history.state, "", url.toString());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens.
   }, []);
+  const switchTab = (tab: SectionTab) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("connector");
+    if (tab === "connectors") url.searchParams.set("tab", "connectors");
+    else if (url.searchParams.get("tab") === "connectors") url.searchParams.delete("tab");
+    window.history.replaceState(window.history.state, "", url.toString());
+    setView({ tab });
+  };
   const edit = (id: string | null) => {
     const url = new URL(window.location.href);
     if (id) {
@@ -1185,7 +1215,7 @@ export function FlowsSection() {
       <div className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold">{t("flows.title")}</h1>
-          {data?.enabled && !creating && (
+          {data?.enabled && !creating && view.tab === "flows" && (
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus className="mr-1 h-4 w-4" />
               {t("flows.new")}
@@ -1198,6 +1228,24 @@ export function FlowsSection() {
           <Notice kind="info">{t("flows.disabled")}</Notice>
         ) : (
           <>
+            <div role="tablist" aria-label={t("flows.title")} className="flex gap-1 border-b border-border">
+              {(["flows", "connectors"] as SectionTab[]).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={view.tab === tab}
+                  className={cn("-mb-px border-b-2 px-3 py-2 text-sm", view.tab === tab ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+                  onClick={() => switchTab(tab)}
+                >
+                  {t(`flows.tab_${tab}`)}
+                </button>
+              ))}
+            </div>
+            {view.tab === "connectors" ? (
+              <ConnectorsTab admin={data.admin} />
+            ) : (
+            <>
             <p className="text-sm text-muted-foreground">{t("flows.intro")}</p>
             {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
             <Waiting
@@ -1248,6 +1296,8 @@ export function FlowsSection() {
                   <WorkingItem key={w.id} flow={w} openRunId={w.id === openId ? openRun : null} />
                 ))}
               </section>
+            )}
+            </>
             )}
           </>
         )}

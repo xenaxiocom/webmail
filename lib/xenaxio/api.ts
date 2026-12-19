@@ -1314,10 +1314,112 @@ export interface FlowConnection {
   note: FlowTexts | null;
   hosts: string[];
   /** Stage E2 (B2): an outside API, or an MCP server whose tools the flow calls. */
-  kind: "http" | "mcp";
+  kind: "http" | "mcp" | "connector";
   auth: "none" | "api_key" | "basic" | "bearer" | "oauth2";
   baseUrl: string | null;
   hasSecret: boolean;
+  /** Step 159: the connection only the draft names (it is set up before the draft is switched on). */
+  inDraftOnly?: boolean;
+  /** Whether its address (or a connector's settings) is stored. */
+  isSet?: boolean;
+  /** Step 159: a connection to a connector — its id, major version and title. */
+  connector?: string;
+  connectorVersion?: number;
+  title?: string;
+  /** Why the connector cannot be used: missing, switched off by the admin, blocked by Xenaxio. */
+  problem?: "missing" | "off" | "blocked" | null;
+  /** The names of the connector's settings and their stored values (never keys). */
+  settings?: string[];
+  values?: Record<string, string>;
+  /** OAuth2: whether someone signed in, and the address the company registers with its client. */
+  signedIn?: boolean | null;
+  redirectUri?: string | null;
+}
+/** Step 159: the part of JSON Schema connectors use for the input of an action. */
+export interface FlowConnectorSchema {
+  type?: "object" | "array" | "string" | "number" | "integer" | "boolean";
+  description?: string;
+  properties?: Record<string, FlowConnectorSchema>;
+  required?: string[];
+  items?: FlowConnectorSchema;
+  enum?: (string | number | boolean)[];
+  format?: string;
+  default?: unknown;
+}
+export interface FlowConnectorAction {
+  label: FlowTexts;
+  description: string;
+  kind: "read" | "write";
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  path: string;
+  input?: FlowConnectorSchema;
+  query?: string[];
+  output?: Record<string, string>;
+  example?: unknown;
+}
+/** Step 159: a connector file (the open format of Xenacore); it never holds keys. */
+export interface FlowConnectorDef {
+  $schema?: string;
+  connector: string;
+  version: string;
+  title: FlowTexts;
+  description?: FlowTexts;
+  icon?: string;
+  vendor?: { name: string; url?: string };
+  categories?: string[];
+  base_url: string;
+  hosts: string[];
+  settings?: Record<string, { label: FlowTexts; hint?: FlowTexts; pattern?: string; example?: string }>;
+  auth: { type: "none" | "api_key" | "basic" | "bearer" | "oauth2"; [key: string]: unknown };
+  actions: Record<string, FlowConnectorAction>;
+  [key: string]: unknown;
+}
+/** Step 159: a connector in the list: the library's or the company's own. */
+export interface FlowConnectorSummary {
+  connector: string;
+  version: string;
+  title: string;
+  description: string | null;
+  icon: string | null;
+  vendor: { name: string; url?: string } | null;
+  categories: string[];
+  auth: FlowConnectorDef["auth"]["type"];
+  settings: { name: string; label: string; hint: string | null; example: string | null }[];
+  actions: { id: string; label: string; kind: "read" | "write"; description: string }[];
+  source: "library" | "company";
+  off: boolean;
+  blocked: boolean;
+  createdBy: string | null;
+  updatedAt: string | null;
+}
+export interface FlowConnectorDetail {
+  source: "library" | "company";
+  definition: FlowConnectorDef;
+  versions: { version: string; createdAt: string | null; createdBy: string | null }[];
+  origin: { kind: string; url?: string; connector?: string; version?: string } | null;
+  createdBy: string | null;
+  /** The maker or the admin may save new versions of a company connector. */
+  mayChange: boolean;
+}
+/** Step 159: a draft from an OpenAPI description or written by the AI; nothing is saved yet. */
+export interface FlowConnectorDraft {
+  connector: Partial<FlowConnectorDef>;
+  problems: FlowProblem[];
+  notes: string[];
+  operations?: { id: string; method: string; path: string; summary: string; kind: "read" | "write"; skipped?: string }[];
+  ok?: boolean;
+  summary?: string | null;
+  from?: "openapi" | "ai";
+}
+/** Step 159: the answer of a test call or "Check connection". */
+export interface FlowConnectorCall {
+  ok: boolean;
+  status: number;
+  ms: number;
+  action?: string;
+  output: unknown;
+  answer?: unknown;
+  error: string | null;
 }
 /** Stage E4: a field of the form that starts a run with a button ("Neuer Vorgang"). */
 export interface FlowFormField {
@@ -2003,8 +2105,27 @@ export const xenaxio = {
     answerTask: (key: string, option: string, comment?: string) =>
       request<{ ok: true }>("POST", `${FLOW}/tasks/${encodeURIComponent(key)}/answer`, { option, ...(comment ? { comment } : {}) }),
     // Stage E2 (B1): connections to outside APIs; without `secret` the stored key stays.
-    setConnection: (id: string, name: string, body: { baseUrl: string; secret?: Record<string, string> }) =>
+    // Step 159: a connection to a connector stores its settings instead of an address.
+    setConnection: (id: string, name: string, body: { baseUrl?: string; settings?: Record<string, string>; secret?: Record<string, string> }) =>
       request<FlowDetail>("PUT", `${FLOW}/${encodeURIComponent(id)}/connections/${encodeURIComponent(name)}`, body),
+    checkConnection: (id: string, name: string) => request<FlowConnectorCall>("POST", `${FLOW}/${encodeURIComponent(id)}/connections/${encodeURIComponent(name)}/check`, {}),
+    signIn: (id: string, name: string) => request<{ url: string; redirectUri: string }>("POST", `${FLOW}/${encodeURIComponent(id)}/connections/${encodeURIComponent(name)}/oauth`, {}),
+    // Step 159: connectors of the library and the company.
+    connectors: (language?: string) => request<{ connectors: FlowConnectorSummary[] }>("GET", `${FLOW}/connectors${language ? `?language=${encodeURIComponent(language)}` : ""}`),
+    connector: (connector: string, version?: string) =>
+      request<FlowConnectorDetail>("GET", `${FLOW}/connectors/${encodeURIComponent(connector)}${version ? `?version=${encodeURIComponent(version)}` : ""}`),
+    createConnector: (definition: unknown, origin?: { kind: "file" | "openapi" | "ai"; url?: string }) =>
+      request<FlowConnectorDetail>("POST", `${FLOW}/connectors`, { definition, ...(origin ? { origin } : {}) }),
+    copyConnector: (from: string, id: string) => request<FlowConnectorDetail>("POST", `${FLOW}/connectors/${encodeURIComponent(from)}/copy`, { id }),
+    updateConnector: (connector: string, definition: unknown) => request<FlowConnectorDetail>("PUT", `${FLOW}/connectors/${encodeURIComponent(connector)}`, { definition }),
+    importOpenApi: (body: { url?: string; text?: string; only?: string[]; id?: string }) => request<FlowConnectorDraft>("POST", `${FLOW}/connectors/import`, body),
+    writeConnector: (body: { url?: string; text?: string; description?: string; languages?: string[]; current?: string }) =>
+      request<FlowConnectorDraft>("POST", `${FLOW}/connectors/write`, body),
+    testConnector: (
+      connector: string,
+      body: { version?: string; definition?: unknown; action: string; input?: Record<string, unknown>; settings?: Record<string, string>; secret?: Record<string, string>; write?: boolean },
+    ) => request<FlowConnectorCall>("POST", `${FLOW}/connectors/${encodeURIComponent(connector)}/test`, body),
+    setConnectorOff: (connector: string, off: boolean) => request<{ ok: true }>("PUT", `/api/admin/flows/connectors/${encodeURIComponent(connector)}`, { off }),
     removeConnection: (id: string, name: string) => request<FlowDetail>("DELETE", `${FLOW}/${encodeURIComponent(id)}/connections/${encodeURIComponent(name)}`),
     // Stage E2: flows sending letters in my name.
     sendAs: () => request<{ on: boolean; expiresAt: string | null }>("GET", `${FLOW}/send-as`),
