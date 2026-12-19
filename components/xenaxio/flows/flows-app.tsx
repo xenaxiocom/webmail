@@ -26,6 +26,7 @@ import {
   errorText,
   type FlowConnection,
   type FlowDetail,
+  type FlowWritten,
   type FlowInstallation,
   type FlowParamDef,
   type FlowRunDetail,
@@ -38,6 +39,8 @@ import {
 } from "@/lib/xenaxio/api";
 import { setFlowsNavEnabled, setFlowsWaiting } from "@/lib/xenaxio/flows-nav";
 import { useXT } from "@/lib/xenaxio/i18n";
+import { NewRun, Versions, type FlowStart } from "@/components/xenaxio/flows/flow-versions";
+import { FlowEditor } from "@/components/xenaxio/flows/editor/flow-editor";
 import { redirectToLogin, saveRedirectAfterLogin, useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 
@@ -617,10 +620,11 @@ function RunCard({ run, status }: { run: FlowRunDetail; status: (r: FlowRunSumma
 }
 
 /** Runs of a flow: tabs by step, "only mine", and the card of the run opened. */
-function Runs({ flowId, openRunId }: { flowId: string; openRunId?: string | null }) {
+function Runs({ flowId, openRunId, start }: { flowId: string; openRunId?: string | null; start?: FlowStart }) {
   const t = useXT();
   const locale = useLocale();
   const [mine, setMine] = useState(false);
+  const [reload, setReload] = useState(0);
   const [step, setStep] = useState<string | null>(null);
   const [runs, setRuns] = useState<FlowRunSummary[] | null>(null);
   const [open, setOpen] = useState<FlowRunDetail | null>(null);
@@ -638,7 +642,7 @@ function Runs({ flowId, openRunId }: { flowId: string; openRunId?: string | null
       .runs(flowId, mine)
       .then((r) => setRuns(r.runs))
       .catch((err) => setMsg({ kind: "error", text: errorText(t, err) }));
-  }, [flowId, mine, t]);
+  }, [flowId, mine, t, reload]);
   useEffect(() => {
     if (openRunId) openRun(openRunId);
   }, [openRunId, openRun]);
@@ -655,6 +659,7 @@ function Runs({ flowId, openRunId }: { flowId: string; openRunId?: string | null
           {t("flows.runs_mine")}
         </label>
       </div>
+      {start && <NewRun flowId={flowId} start={start} onStarted={() => setReload((n) => n + 1)} />}
       {steps.length > 1 && (
         <div role="tablist" className="flex flex-wrap gap-1">
           {[null, ...steps].map((s) => (
@@ -798,7 +803,7 @@ function Waiting({ onOpenRun }: { onOpenRun: (flowId: string, runId: string) => 
 }
 
 /** Stage E2, part C: a flow I work in without owning it — its runs, not its settings. */
-function WorkingItem({ flow, openRunId }: { flow: { id: string; title: string; status: "active" | "paused" }; openRunId: string | null }) {
+function WorkingItem({ flow, openRunId }: { flow: { id: string; title: string; status: "active" | "paused"; start?: FlowStart }; openRunId: string | null }) {
   const t = useXT();
   const [open, setOpen] = useState(!!openRunId);
   useEffect(() => {
@@ -808,11 +813,11 @@ function WorkingItem({ flow, openRunId }: { flow: { id: string; title: string; s
     <details id={`flow-${flow.id}`} className="rounded-lg border border-border bg-card p-4" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
         <span className="font-medium">{flow.title}</span>
-        <span className={flow.status === "active" ? "text-sm text-green-700 dark:text-green-400" : "text-sm text-muted-foreground"}>{t(`flows.status_${flow.status}`)}</span>
+        <span className={flow.status === "active" ? "text-sm text-success" : "text-sm text-muted-foreground"}>{t(`flows.status_${flow.status}`)}</span>
       </summary>
       {open && (
         <div className="mt-3">
-          <Runs flowId={flow.id} openRunId={openRunId} />
+          <Runs flowId={flow.id} openRunId={openRunId} start={flow.status === "active" ? flow.start : null} />
         </div>
       )}
     </details>
@@ -820,7 +825,7 @@ function WorkingItem({ flow, openRunId }: { flow: { id: string; title: string; s
 }
 
 /** One flow, loaded when opened. */
-function FlowPanel({ id, overview, onListChanged, openRunId }: { id: string; overview: FlowsOverview; onListChanged: () => Promise<void>; openRunId: string | null }) {
+function FlowPanel({ id, overview, onListChanged, openRunId, onEdit }: { id: string; overview: FlowsOverview; onListChanged: () => Promise<void>; openRunId: string | null; onEdit: (id: string) => void }) {
   const t = useXT();
   const [flow, setFlow] = useState<FlowDetail | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
@@ -853,6 +858,9 @@ function FlowPanel({ id, overview, onListChanged, openRunId }: { id: string; ove
   return (
     <div className="mt-4 space-y-6">
       <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => onEdit(flow.id)}>
+          {t("flows.edit")}
+        </Button>
         {flow.status === "active" ? (
           <Button size="sm" variant="outline" onClick={() => void act(() => xenaxio.flows.update(flow.id, { status: "paused" }), t("flows.paused"))}>
             {t("flows.pause")}
@@ -861,6 +869,14 @@ function FlowPanel({ id, overview, onListChanged, openRunId }: { id: string; ove
           <Button size="sm" onClick={() => void act(() => xenaxio.flows.update(flow.id, { status: "active" }), t("flows.started"))}>
             {t("flows.start")}
           </Button>
+        )}
+        <Button size="sm" variant="outline" onClick={() => void act(() => xenaxio.flows.duplicate(flow.id), t("flows.duplicated"))}>
+          {t("flows.duplicate")}
+        </Button>
+        {flow.version > 0 && (
+          <a className="inline-flex h-8 items-center rounded-md px-2 text-sm text-primary hover:bg-accent" href={withBasePath(xenaxio.flows.templateFileUrl(flow.id))} download>
+            {t("flows.as_file")}
+          </a>
         )}
         <Button
           size="sm"
@@ -872,6 +888,7 @@ function FlowPanel({ id, overview, onListChanged, openRunId }: { id: string; ove
           {t("flows.remove")}
         </Button>
       </div>
+      {flow.version === 0 && <Notice kind="info">{t("flows.no_version_yet")}</Notice>}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       <Settings key={`s-${flow.people.length}`} flow={flow} overview={overview} onSaved={saved} />
       <People flow={flow} overview={overview} onChanged={load} />
@@ -893,8 +910,12 @@ function FlowPanel({ id, overview, onListChanged, openRunId }: { id: string; ove
           ))}
         </div>
       )}
+      <Versions flow={flow} onChanged={async () => {
+        await load();
+        await onListChanged();
+      }} />
       <Owners flow={flow} overview={overview} onSaved={saved} />
-      <Runs flowId={flow.id} openRunId={openRunId} />
+      <Runs flowId={flow.id} openRunId={openRunId} start={flow.status === "active" ? flow.start : null} />
     </div>
   );
 }
@@ -941,12 +962,14 @@ function FlowItem({
   initiallyOpen,
   onListChanged,
   openRunId,
+  onEdit,
 }: {
   inst: FlowInstallation;
   overview: FlowsOverview;
   initiallyOpen: boolean;
   onListChanged: () => Promise<void>;
   openRunId: string | null;
+  onEdit: (id: string) => void;
 }) {
   const t = useXT();
   const [open, setOpen] = useState(initiallyOpen);
@@ -960,55 +983,134 @@ function FlowItem({
           <span className="block font-medium">{inst.title}</span>
           <span className="block text-xs text-muted-foreground">{inst.owners.map((o) => o.name).join(", ") || t("flows.owner_none")}</span>
         </span>
-        <span className={inst.status === "active" ? "text-sm text-green-700 dark:text-green-400" : "text-sm text-muted-foreground"}>{t(`flows.status_${inst.status}`)}</span>
+        <span className={inst.status === "active" ? "text-sm text-success" : "text-sm text-muted-foreground"}>{t(`flows.status_${inst.status}`)}</span>
       </summary>
-      {open && <FlowPanel id={inst.id} overview={overview} onListChanged={onListChanged} openRunId={openRunId} />}
+      {open && <FlowPanel id={inst.id} overview={overview} onListChanged={onListChanged} openRunId={openRunId} onEdit={onEdit} />}
     </details>
   );
 }
 
-function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; onCreated: (f: FlowDetail) => void; onCancel: () => void }) {
+function NewFlow({ overview, onCreated, onCancel }: { overview: FlowsOverview; onCreated: (f: FlowDetail & { written?: FlowWritten }) => void; onCancel: () => void }) {
   const t = useXT();
   const locale = useLocale();
+  // Stage E4: a flow from a template of the library, empty, from a file someone shared, or from words (part D).
+  const [from, setFrom] = useState<"template" | "empty" | "file" | "ai">(overview.templates.length ? "template" : "empty");
+  const [description, setDescription] = useState("");
+  const [busy, setBusy] = useState(false);
   const [flow, setFlow] = useState(overview.templates[0]?.flow ?? "");
   const tpl = overview.templates.find((x) => x.flow === flow);
   const [language, setLanguage] = useState(FLOW_LANGUAGES.includes(locale) ? locale : "en");
   const [title, setTitle] = useState("");
+  const [file, setFile] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
   const create = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setMsg(null);
+    setBusy(true);
     try {
-      onCreated(await xenaxio.flows.install(flow, language, title.trim() || undefined));
+      const name = title.trim() || undefined;
+      if (from === "ai") onCreated(await xenaxio.flows.create({ from: "ai", language, title: name, description: description.trim() }));
+      else if (from === "template") onCreated(await xenaxio.flows.install(flow, language, name));
+      else if (from === "empty") onCreated(await xenaxio.flows.create({ from: "empty", language, title: name }));
+      else {
+        let template: unknown;
+        try {
+          template = JSON.parse(file);
+        } catch {
+          setMsg({ kind: "error", text: t("flows.file_not_json") });
+          return;
+        }
+        if (!template || typeof template !== "object" || Array.isArray(template)) {
+          setMsg({ kind: "error", text: t("flows.file_not_json") });
+          return;
+        }
+        onCreated(await xenaxio.flows.create({ from: "file", language, title: name, template: template as Record<string, unknown> }));
+      }
     } catch (err) {
       setMsg({ kind: "error", text: errorText(t, err) });
+    } finally {
+      setBusy(false);
     }
   };
-  if (overview.templates.length === 0) return <Notice kind="info">{t("flows.templates_none")}</Notice>;
+  const readFile = (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 512 * 1024) {
+      setMsg({ kind: "error", text: t("errors.flow_draft_too_large") });
+      return;
+    }
+    void f.text().then(setFile);
+  };
+  const choice = (value: typeof from, label: string, hint: string) => (
+    <label className={cn("flex cursor-pointer gap-3 rounded-md border p-3", from === value ? "border-primary" : "border-border")}>
+      <input type="radio" name="flow-from" className="mt-1" checked={from === value} onChange={() => setFrom(value)} />
+      <span className="min-w-0">
+        <span className="block font-medium">{label}</span>
+        <span className="block text-sm text-muted-foreground">{hint}</span>
+      </span>
+    </label>
+  );
   return (
     <form onSubmit={create} className="space-y-4 rounded-lg border border-border bg-card p-4">
       <h2 className="text-lg font-semibold">{t("flows.new")}</h2>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("flows.template")}</legend>
-        {overview.templates.map((x) => (
-          <label key={x.flow} className={cn("flex cursor-pointer gap-3 rounded-md border p-3", flow === x.flow ? "border-primary" : "border-border")}>
-            <input type="radio" name="flow-template" className="mt-1" checked={flow === x.flow} onChange={() => setFlow(x.flow)} />
-            <span className="min-w-0">
-              <span className="block font-medium">{pick(x.title, locale, x.flow)}</span>
-              <span className="block text-sm text-muted-foreground">{pick(x.description, locale)}</span>
-            </span>
-          </label>
-        ))}
+      <fieldset className="grid gap-2 sm:grid-cols-2">
+        <legend className="sr-only">{t("flows.new_from")}</legend>
+        {choice("empty", t("flows.new_empty"), t("flows.new_empty_hint"))}
+        {overview.templates.length > 0 && choice("template", t("flows.new_template"), t("flows.new_template_hint"))}
+        {choice("ai", t("flows.new_ai"), t("flows.new_ai_hint"))}
+        {choice("file", t("flows.new_file"), t("flows.new_file_hint"))}
       </fieldset>
+      {from === "ai" && (
+        <Field label={t("flows.ai_description")} hint={t("flows.ai_note")} htmlFor="new-flow-description">
+          <textarea
+            id="new-flow-description"
+            rows={5}
+            maxLength={4000}
+            className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            placeholder={t("flows.ai_placeholder")}
+            value={description}
+            disabled={busy}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </Field>
+      )}
+      {from === "template" && (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{t("flows.template")}</legend>
+          {overview.templates.map((x) => (
+            <label key={x.flow} className={cn("flex cursor-pointer gap-3 rounded-md border p-3", flow === x.flow ? "border-primary" : "border-border")}>
+              <input type="radio" name="flow-template" className="mt-1" checked={flow === x.flow} onChange={() => setFlow(x.flow)} />
+              <span className="min-w-0">
+                <span className="block font-medium">{pick(x.title, locale, x.flow)}</span>
+                <span className="block text-sm text-muted-foreground">{pick(x.description, locale)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {from === "file" && (
+        <div className="space-y-2">
+          <input type="file" accept=".json,application/json" aria-label={t("flows.file_choose")} className="text-sm" onChange={(e) => readFile(e.target.files?.[0])} />
+          <Field label={t("flows.file_paste")} htmlFor="new-flow-file">
+            <textarea id="new-flow-file" rows={6} className="w-full rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs" value={file} onChange={(e) => setFile(e.target.value)} />
+          </Field>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label={t("flows.flow_title")} value={title} maxLength={120} placeholder={tpl ? pick(tpl.title, language, tpl.flow) : ""} onChange={(e) => setTitle(e.target.value)} />
+        <TextField
+          label={t("flows.flow_title")}
+          value={title}
+          maxLength={120}
+          placeholder={from === "template" && tpl ? pick(tpl.title, language, tpl.flow) : t("flows.new_empty_title")}
+          onChange={(e) => setTitle(e.target.value)}
+        />
         <Field label={t("flows.language")} hint={t("flows.language_hint")} htmlFor="new-flow-language">
           <LanguageSelect id="new-flow-language" value={language} onChange={setLanguage} />
         </Field>
       </div>
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={!flow}>
-          {t("flows.create")}
+        <Button type="submit" size="sm" disabled={busy || (from === "template" && !flow) || (from === "file" && !file.trim()) || (from === "ai" && !description.trim())}>
+          {busy && from === "ai" ? t("flows.ai_writing") : t("flows.create")}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
           {t("flows.cancel")}
@@ -1027,6 +1129,10 @@ export function FlowsSection() {
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [openRun, setOpenRun] = useState<string | null>(null);
+  // Stage E4: the editor of a flow (?flow=<id>&tab=editor, the link the tools give).
+  const [editing, setEditing] = useState<string | null>(null);
+  // Part D: what the model wrote for a flow made from words, shown when its editor opens.
+  const [written, setWritten] = useState<FlowWritten | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const reload = useCallback(async () => {
     try {
@@ -1044,12 +1150,36 @@ export function FlowsSection() {
   }, [reload]);
   // The admin's page links here with ?flow=<id>: open that one.
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("flow");
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get("flow");
     if (id) {
       setOpenId(id);
       setAll(true);
+      if (q.get("tab") === "editor") setEditing(id);
     }
   }, []);
+  const edit = (id: string | null) => {
+    const url = new URL(window.location.href);
+    if (id) {
+      url.searchParams.set("flow", id);
+      url.searchParams.set("tab", "editor");
+    } else url.searchParams.delete("tab");
+    window.history.replaceState(window.history.state, "", url.toString());
+    if (!id && editing) setOpenId(editing);
+    setEditing(id);
+    if (!id) void reload();
+  };
+  if (editing && data?.enabled)
+    return (
+      <FlowEditor
+        id={editing}
+        written={written}
+        onClose={() => {
+          setWritten(null);
+          edit(null);
+        }}
+      />
+    );
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6">
@@ -1084,7 +1214,10 @@ export function FlowsSection() {
                 onCancel={() => setCreating(false)}
                 onCreated={(f) => {
                   setCreating(false);
+                  setWritten(f.written ?? null);
                   setOpenId(f.id);
+                  // Stage E4: an empty flow or one from a file opens in the editor.
+                  if (f.version === 0) edit(f.id);
                   setMsg({ kind: "success", text: t("flows.created", { name: f.title }) });
                   void reload();
                 }}
@@ -1104,7 +1237,7 @@ export function FlowsSection() {
                 <p className="text-sm text-muted-foreground">{t("flows.none")}</p>
               ) : (
                 data.installations.map((inst) => (
-                  <FlowItem key={inst.id} inst={inst} overview={data} initiallyOpen={inst.id === openId} openRunId={inst.id === openId ? openRun : null} onListChanged={reload} />
+                  <FlowItem key={inst.id} inst={inst} overview={data} initiallyOpen={inst.id === openId} openRunId={inst.id === openId ? openRun : null} onListChanged={reload} onEdit={edit} />
                 ))
               )}
             </section>

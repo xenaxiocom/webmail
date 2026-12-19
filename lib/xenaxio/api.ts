@@ -1319,9 +1319,59 @@ export interface FlowConnection {
   baseUrl: string | null;
   hasSecret: boolean;
 }
+/** Stage E4: a field of the form that starts a run with a button ("Neuer Vorgang"). */
+export interface FlowFormField {
+  name: string;
+  /** A field type of the template: "string", "number", "date", …, or the list of allowed values. */
+  type: unknown;
+}
+/** Stage E4: a problem the check finds in a draft ("steps.approve.decide.options: …"). */
+export interface FlowProblem {
+  path: string;
+  message: string;
+  severity: "error" | "warning";
+}
+export interface FlowVersion {
+  version: number;
+  state: "draft" | "active" | "archived";
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  activatedAt: string | null;
+}
+/** Stage E4: the template of a flow as JSON; a draft may not pass the check yet. */
+export type FlowTemplateJson = Record<string, unknown>;
+export interface FlowDraftState {
+  active: { version: number; template: FlowTemplateJson } | null;
+  draft: { version: number; template: FlowTemplateJson; updatedAt: string; problems: FlowProblem[] } | null;
+}
+/** Stage E4, part D: what the company's model wrote from words, and what changed. */
+export interface FlowChange {
+  change: "added" | "removed" | "changed";
+  part: "title" | "trigger" | "start" | "step" | "card" | "param" | "directory" | "connection" | "skill" | "text" | "subflow";
+  name?: string;
+}
+export interface FlowWritten {
+  ok: boolean;
+  attempts: number;
+  summary: string | null;
+  errors: FlowProblem[];
+  changes: FlowChange[];
+}
+export interface FlowNeeds {
+  params: string[];
+  connections: string[];
+  telegram: boolean;
+}
 export interface FlowDetail extends FlowInstallation {
   people: FlowPerson[];
   connections: FlowConnection[];
+  /** Stage E4: where the flow came from (template, empty, file, copy, ai). */
+  origin: { kind: string; [key: string]: unknown } | null;
+  /** Stage E4: the draft being edited, with the number of errors the check finds. */
+  draft: { version: number; updatedAt: string; errors: number } | null;
+  /** Stage E4: how a run of the active version starts; null before a version is switched on. */
+  start: { kind: "message" | "mail" | "schedule" | "webhook" | "manual"; fields: FlowFormField[] } | null;
 }
 export interface FlowRunSummary {
   id: string;
@@ -1352,6 +1402,58 @@ export interface FlowRunDetail extends FlowRunSummary {
   journal: FlowJournalEntry[];
   files: FlowFile[];
 }
+/** Stage E4, part C: what a test run waits for; the author answers for whoever it is. */
+export interface FlowTestWait {
+  kind: "ask" | "reply" | "message" | "time" | "decide" | "confirm" | "children";
+  id: string;
+  who?: string[];
+  options?: string[];
+  draft?: { channel: string; to: string[]; subject: string | null; text: string };
+  pending?: string[];
+  total?: number;
+}
+/** Stage E4, part C: one step of a test run's path, with the card fields it set. */
+export interface FlowTraceEntry {
+  step: string;
+  kind: "run" | "event";
+  at: string;
+  out: string;
+  set?: Record<string, unknown>;
+  error?: string;
+}
+/** Stage E4, part C: what a test run would have sent (a message, a changing call, a tool). */
+export interface FlowTestSend {
+  step: string;
+  at: string;
+  kind: "message" | "http" | "tool";
+  channel?: string;
+  to?: string[];
+  from?: string;
+  subject?: string;
+  text: string;
+  call?: string;
+}
+export interface FlowTestRunPart {
+  id: string;
+  number: string;
+  status: FlowRunSummary["status"];
+  result: string | null;
+  step: string;
+  wait: FlowTestWait | null;
+  card: Record<string, unknown>;
+  trace: FlowTraceEntry[];
+  sent: FlowTestSend[];
+  timers: { key: string; at: string }[];
+  updatedAt: string;
+}
+export interface FlowTestRun extends FlowTestRunPart {
+  flowId: string;
+  version: number;
+  createdAt: string;
+  branches: (FlowTestRunPart & { parent: string | null })[];
+  journal: FlowJournalEntry[];
+}
+export type FlowTestStart = { trigger?: "manual" | "message" | "mail" | "schedule" | "webhook"; card?: Record<string, unknown>; text?: string; subject?: string };
 /** Stage E2, part C: a decision or confirmation waiting for me ("Wartet auf mich"). */
 export interface FlowTask {
   key: string;
@@ -1382,7 +1484,7 @@ export interface FlowsOverview {
   templates: FlowTemplateInfo[];
   installations: FlowInstallation[];
   /** Stage E2, part C: flows I work in as a person (their runs, not their settings). */
-  working?: { id: string; flow: string; title: string; status: "active" | "paused" }[];
+  working?: { id: string; flow: string; title: string; status: "active" | "paused"; start?: FlowDetail["start"] }[];
   employees: FlowEmployee[];
   /** Shared mailboxes this employee may send from: the only ones their flows may write from. */
   mailboxes: { id: string; email: string }[];
@@ -1860,6 +1962,25 @@ export const xenaxio = {
     overview: (all = false) => request<FlowsOverview>("GET", `/api/flows${all ? "?all=1" : ""}`),
     flow: (id: string) => request<FlowDetail>("GET", `${FLOW}/${encodeURIComponent(id)}`),
     install: (flow: string, language: string, title?: string) => request<FlowDetail>("POST", "/api/flows", { flow, language, ...(title ? { title } : {}) }),
+    // Stage E4: a flow without a template (empty, or from a file someone shared); a draft until a version is switched on.
+    // Part D: "ai" — the company's model writes the draft from the description.
+    create: (body: { from: "empty" | "file" | "ai"; language: string; title?: string; template?: FlowTemplateJson; description?: string }) =>
+      request<FlowDetail & { written?: FlowWritten }>("POST", "/api/flows", body),
+    describe: (id: string, text: string) => request<FlowDraftState & { written: FlowWritten }>("POST", `${FLOW}/${encodeURIComponent(id)}/draft/describe`, { text }),
+    draft: (id: string) => request<FlowDraftState>("GET", `${FLOW}/${encodeURIComponent(id)}/draft`),
+    saveDraft: (id: string, template: FlowTemplateJson) => request<FlowDraftState>("PUT", `${FLOW}/${encodeURIComponent(id)}/draft`, { template }),
+    discardDraft: (id: string) => request<FlowDraftState>("DELETE", `${FLOW}/${encodeURIComponent(id)}/draft`),
+    versions: (id: string) => request<{ versions: FlowVersion[] }>("GET", `${FLOW}/${encodeURIComponent(id)}/versions`),
+    activate: (id: string, version: number) => request<FlowDetail & { needs: FlowNeeds }>("POST", `${FLOW}/${encodeURIComponent(id)}/versions/${version}/activate`, {}),
+    duplicate: (id: string, title?: string) => request<FlowDetail>("POST", `${FLOW}/${encodeURIComponent(id)}/duplicate`, title ? { title } : {}),
+    templateFileUrl: (id: string, version?: number) => `${FLOW}/${encodeURIComponent(id)}/file${version ? `?version=${version}` : ""}`,
+    startRun: (id: string, body: { card: Record<string, unknown> } | { text: string }) => request<FlowRunSummary>("POST", `${FLOW}/${encodeURIComponent(id)}/runs`, body),
+    // Stage E4, part C: test runs of the draft — nothing goes out; the author answers for everyone and moves time on.
+    test: (id: string, body: FlowTestStart) => request<FlowTestRun>("POST", `${FLOW}/${encodeURIComponent(id)}/tests`, body),
+    testState: (runId: string) => request<FlowTestRun>("GET", `${FLOW}/tests/${encodeURIComponent(runId)}`),
+    testAnswer: (runId: string, body: { branch?: string; option?: string; comment?: string; text?: string; subject?: string }) =>
+      request<FlowTestRun>("POST", `${FLOW}/tests/${encodeURIComponent(runId)}/answer`, body),
+    testForward: (runId: string) => request<FlowTestRun>("POST", `${FLOW}/tests/${encodeURIComponent(runId)}/forward`, {}),
     update: (id: string, body: { title?: string; params?: Record<string, unknown>; language?: string; status?: "active" | "paused"; sendsPerHour?: number }) =>
       request<FlowDetail>("PUT", `${FLOW}/${encodeURIComponent(id)}`, body),
     remove: (id: string) => request<{ ok: true }>("DELETE", `${FLOW}/${encodeURIComponent(id)}`),

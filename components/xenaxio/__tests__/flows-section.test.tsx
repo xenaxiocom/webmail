@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Step F1.1: the Flows section of an employee — create a flow from a template
 // with its own name and language, then give it people of the company.
@@ -19,14 +19,29 @@ const flows = vi.hoisted(() => ({
   fileUrl: vi.fn((runId: string, n: number) => `/api/flows/runs/${runId}/files/${n}`),
   sendAs: vi.fn(async () => ({ on: false, expiresAt: null })),
   setSendAs: vi.fn(async (on: boolean) => ({ on, expiresAt: on ? "2027-01-28T00:00:00Z" : null })),
+  // Stage E4.
+  create: vi.fn(),
+  versions: vi.fn(async () => ({ versions: [] as FlowVersion[] })),
+  activate: vi.fn(),
+  discardDraft: vi.fn(),
+  duplicate: vi.fn(),
+  startRun: vi.fn(),
+  templateFileUrl: vi.fn((id: string, version?: number) => `/api/flows/${id}/file${version ? `?version=${version}` : ""}`),
+  draft: vi.fn(),
+  saveDraft: vi.fn(),
 }));
+// Stage E4, part B: the editor's graph is tested on its own (flow-editor.test.tsx).
+vi.mock("@/components/xenaxio/flows/editor/flow-graph", () => ({ FlowGraph: () => null, Palette: () => null }));
 vi.mock("@/lib/xenaxio/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/xenaxio/api")>()),
-  xenaxio: { flows },
+  xenaxio: { flows, toolPermissions: vi.fn(async () => ({ tools: [], groups: [], externalConfirm: "app" })) },
 }));
 
-import { type FlowDetail, type FlowsOverview, type FlowTask, XenaxioApiError } from "@/lib/xenaxio/api";
+import { type FlowDetail, type FlowsOverview, type FlowTask, type FlowVersion, XenaxioApiError } from "@/lib/xenaxio/api";
 import { FlowsSection } from "../flows/flows-app";
+
+// The editor puts ?flow=…&tab=editor in the address; each test starts without it.
+beforeEach(() => window.history.replaceState(null, "", "/"));
 
 const overview = (patch: Partial<FlowsOverview> = {}): FlowsOverview => ({
   enabled: true,
@@ -71,6 +86,9 @@ const detail = (patch: Partial<FlowDetail> = {}): FlowDetail => ({
   owners: [{ id: "u1", name: "Olena", email: "olena@bau.ua" }],
   people: [],
   connections: [],
+  origin: { kind: "template", flow: "procurement", version: 1 },
+  draft: null,
+  start: { kind: "message", fields: [] },
   ...patch,
 });
 
@@ -176,6 +194,89 @@ describe("Flows section (step F1.1)", () => {
     await waitFor(() => expect(flows.answerTask).toHaveBeenCalledWith("k2", "approve", undefined));
     expect(await screen.findByText(/Schon entschieden/)).toBeTruthy();
     expect(await screen.findByText("Nichts wartet auf Ihre Entscheidung.")).toBeTruthy();
+  });
+
+  it("starts an empty flow, switches its draft on and starts a case with the form (stage E4)", async () => {
+    flows.overview.mockResolvedValueOnce(overview());
+    render(<FlowsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Flow" }));
+    fireEvent.click(screen.getByLabelText(/^Leer/));
+    fireEvent.change(screen.getByLabelText("Name des Flows"), { target: { value: "Anschaffung" } });
+    const empty = detail({ id: "f2", flow: "anschaffung", title: "Anschaffung", version: 0, status: "paused", origin: { kind: "empty" }, draft: { version: 1, updatedAt: "2026-12-18T10:00:00Z", errors: 0 }, start: null, paramDefs: {} });
+    flows.create.mockResolvedValueOnce(empty);
+    flows.overview.mockResolvedValue(overview({ installations: [empty] }));
+    flows.flow.mockResolvedValue(empty);
+    flows.runs.mockResolvedValue({ runs: [] });
+    flows.versions.mockResolvedValue({ versions: [{ version: 1, state: "draft", createdBy: "Olena", createdAt: "2026-12-18T10:00:00Z", updatedAt: "2026-12-18T10:00:00Z", activatedAt: null }] });
+    const tpl = { flow: "anschaffung", version: 1, title: "Anschaffung", trigger: { manual: { fields: [] } }, card: {}, start: "done", steps: { done: { end: "done" } } };
+    flows.draft.mockResolvedValue({ active: null, draft: { version: 1, template: tpl, updatedAt: "2026-12-18T10:00:00Z", problems: [] } });
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(flows.create).toHaveBeenCalledWith({ from: "empty", language: "de", title: "Anschaffung" }));
+    // A new empty flow opens in the editor, with the link the tools give.
+    expect(await screen.findByRole("tab", { name: "Ablauf" })).toBeTruthy();
+    expect(window.location.search).toBe("?flow=f2&tab=editor");
+    fireEvent.click(screen.getByRole("button", { name: "Zurück zur Liste" }));
+    expect(await screen.findByText(/Dieser Flow ist ein Entwurf/)).toBeTruthy();
+    expect(window.location.search).toBe("?flow=f2");
+    expect(await screen.findByText("Version 1")).toBeTruthy();
+
+    // Switching the draft on: the flow then starts with a form.
+    const on = { ...empty, version: 1, status: "active" as const, draft: null, start: { kind: "manual" as const, fields: [{ name: "item", type: "string" }, { name: "price", type: "number" }, { name: "kind", type: ["small", "big"] }] } };
+    flows.activate.mockResolvedValueOnce({ ...on, needs: { params: [], connections: [], telegram: false } });
+    flows.flow.mockResolvedValue(on);
+    flows.versions.mockResolvedValue({ versions: [{ version: 1, state: "active", createdBy: "Olena", createdAt: "2026-12-18T10:00:00Z", updatedAt: "2026-12-18T10:00:00Z", activatedAt: "2026-12-18T10:05:00Z" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Aktivieren" }));
+    await waitFor(() => expect(flows.activate).toHaveBeenCalledWith("f2", 1));
+    expect(await screen.findByText("Version 1 ist aktiv.")).toBeTruthy();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Vorgang" }));
+    fireEvent.change(screen.getByLabelText("Item"), { target: { value: "Laptop" } });
+    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "1200.50" } });
+    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "big" } });
+    flows.startRun.mockResolvedValueOnce({ id: "r1", number: "1", status: "done" });
+    fireEvent.click(screen.getByRole("button", { name: "Vorgang starten" }));
+    await waitFor(() => expect(flows.startRun).toHaveBeenCalledWith("f2", { card: { item: "Laptop", price: 1200.5, kind: "big" } }));
+    expect(await screen.findByText("Vorgang №1 gestartet.")).toBeTruthy();
+  });
+
+  it("creates a flow from a pasted file and refuses what is not a JSON object (stage E4)", async () => {
+    flows.overview.mockResolvedValueOnce(overview());
+    render(<FlowsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Flow" }));
+    fireEvent.click(screen.getByLabelText(/^Datei einfügen/));
+    fireEvent.change(screen.getByLabelText("oder JSON hier einfügen"), { target: { value: "[1, 2]" } });
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    expect(await screen.findByText("Das ist kein gültiges JSON-Objekt.")).toBeTruthy();
+    expect(flows.create).not.toHaveBeenCalledWith(expect.objectContaining({ from: "file" }));
+    const file = { flow: "trip", version: 1, start: "done", steps: { done: { end: "done" } } };
+    fireEvent.change(screen.getByLabelText("oder JSON hier einfügen"), { target: { value: JSON.stringify(file) } });
+    flows.create.mockResolvedValueOnce(detail({ id: "f3", title: "Trip", version: 0, draft: { version: 1, updatedAt: "2026-12-18T10:00:00Z", errors: 0 }, start: null }));
+    flows.overview.mockResolvedValue(overview());
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(flows.create).toHaveBeenCalledWith({ from: "file", language: "de", title: undefined, template: file }));
+  });
+
+  it("writes a flow from a description and opens it in the editor with what the AI wrote (stage E4, part D)", async () => {
+    flows.overview.mockResolvedValueOnce(overview());
+    render(<FlowsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Flow" }));
+    fireEvent.click(screen.getByLabelText(/^Mit KI beschreiben/));
+    expect(screen.getByRole("button", { name: "Anlegen" })).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("Was soll der Flow tun?"), { target: { value: "Urlaub: die Teamleitung entscheidet" } });
+    const tpl = { flow: "urlaub", version: 1, start: "done", steps: { done: { end: "done" } } };
+    flows.create.mockResolvedValueOnce({
+      ...detail({ id: "f4", title: "Urlaubsantrag", version: 0, draft: { version: 1, updatedAt: "2026-12-18T10:00:00Z", errors: 0 }, start: null }),
+      written: { ok: true, attempts: 1, summary: "Urlaubsantrag mit Entscheidung.", errors: [], changes: [{ change: "added", part: "step", name: "done" }] },
+    });
+    flows.flow.mockResolvedValue(detail({ id: "f4", title: "Urlaubsantrag", version: 0, start: null }));
+    flows.draft.mockResolvedValue({ active: null, draft: { version: 1, template: tpl, updatedAt: "2026-12-18T10:00:00Z", problems: [] } });
+    flows.overview.mockResolvedValue(overview());
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(flows.create).toHaveBeenCalledWith({ from: "ai", language: "de", title: undefined, description: "Urlaub: die Teamleitung entscheidet" }));
+    expect(await screen.findByTestId("flow-editor")).toBeTruthy();
+    const written = await screen.findByTestId("flow-written");
+    expect(written.textContent).toContain("Urlaubsantrag mit Entscheidung.");
+    expect(written.textContent).toContain("Schritt „done“ hinzugefügt");
   });
 
   it("says when the company has no flows", async () => {
