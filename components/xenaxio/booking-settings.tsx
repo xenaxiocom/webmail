@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { CopyButton } from "@/components/xenaxio/copy-button";
 import { Notice } from "@/components/xenaxio/ui";
 import { errorText } from "@/lib/xenaxio/api";
-import { XENAXIO_BFF } from "@/lib/xenaxio/bff";
+import { XENAXIO_BFF, intlLocale } from "@/lib/xenaxio/bff";
 import {
   type Ask,
   booking,
@@ -90,7 +90,7 @@ export function embedCode(url: string, title: string, label: string, frameUrl: s
 function useWhen() {
   const locale = useLocale();
   return useCallback(
-    (iso: string) => new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "en-GB", { weekday: "short", dateStyle: undefined, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)),
+    (iso: string) => new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", dateStyle: undefined, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)),
     [locale],
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-// xenaxio stage E4, part D (platform step 157): "describe it in words". The
+// xenaxio stage E4, part D (platform step 158): "describe it in words". The
 // company's model writes the draft from a description (new flow) or changes
 // it from a sentence (here, in the editor); the platform checks the result
 // and says what changed. Spends the company's AI tokens. Theme colours only.

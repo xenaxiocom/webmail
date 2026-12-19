@@ -190,7 +190,7 @@ export const NON_REQUEST_HOSTS: readonly { host: string; files: readonly string[
   { host: 'acme.xenaxio.com', why: 'xenaxio: example portal address in a hint', files: ['app/(main)/[locale]/connect/page.tsx'] },
   { host: 'firma.xenaxio.com', why: 'xenaxio: example portal address in a hint', files: ['lib/xenaxio/api.ts'] },
   { host: 'xenrooms.com', why: 'xenaxio: link to the XenRooms site', files: ['app/(main)/[locale]/start/page.tsx', 'app/(main)/[locale]/workspace/rooms/people/page.tsx'] },
-  { host: 'xenaxio.com', why: 'xenaxio: link to the product site', files: ['components/xenaxio/operator-quality.tsx'] },
+  { host: 'xenaxio.com', why: 'xenaxio: link to the product site', files: ['components/xenaxio/operator-quality.tsx', 'components/xenaxio/chat/apps-admin.tsx'] },
   { host: 'www.apple.com', why: 'xenaxio: link to the Mac the own-model page describes', files: ['app/(main)/[locale]/workspace/ai/own-model/page.tsx'] },
   { host: 'llm.ihre-firma.de', why: "xenaxio: example address of a company's own model", files: ['app/(main)/[locale]/workspace/ai/page.tsx'] },
   { host: 'matrix.to', why: 'xenaxio: Matrix links in chat messages are recognised, never fetched', files: ['lib/xenaxio/chat/format.ts'] },

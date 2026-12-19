@@ -1,6 +1,6 @@
 "use client";
 
-// xenaxio stage E4, part B (platform step 157): the editor of a flow. The graph
+// xenaxio stage E4, part B (platform step 158): the editor of a flow. The graph
 // of the steps with a palette of the 14 actions and the form of the selected
 // step; tabs for the card, the trigger, parameters, texts, skills, connections
 // and the file as JSON — all of them change one flow file. The draft is saved

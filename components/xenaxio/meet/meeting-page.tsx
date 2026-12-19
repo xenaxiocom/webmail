@@ -12,9 +12,11 @@ import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
 import { withBasePath } from "@/lib/browser-navigation";
 import { XenaxioApiError } from "@/lib/xenaxio/api";
+import { intlLocale } from "@/lib/xenaxio/bff";
+import { GUEST_LANGS } from "@/lib/xenaxio/booking";
 import { contrastRatio, usePortal } from "@/lib/xenaxio/portal";
 import { type GuestKey, type JoinGrant, loadGuestVisit, meet, type MeetingInfo, type MeetingRecording, meetingCode, type MeetingTranscript, personalLink, type RecordingState, saveGuestVisit } from "@/lib/xenaxio/meet";
-import { type Lang, MeetLangProvider, meetError, useMeetLang } from "./lang";
+import { MeetLangProvider, meetError, useMeetLang } from "./lang";
 import { type Choices, PreJoin } from "./prejoin";
 import { type LeaveReason, MeetingRoom } from "./room";
 import { Registered, RegisterForm, WebinarIntro } from "./webinar-page";
@@ -75,7 +77,7 @@ export function Summary({ code, info: first, leftAt, title = true }: { code: str
       clearTimeout(timer);
     };
   }, [code]);
-  const locale = lang === "de" ? "de-DE" : "en-GB";
+  const locale = intlLocale(lang);
   const start = info.startedAt ? new Date(info.startedAt) : null;
   const end = info.finishedAt ? new Date(info.finishedAt) : !info.running && leftAt ? new Date(leftAt) : null;
   const time = (d: Date) => d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
@@ -147,7 +149,7 @@ function TranscriptPart({ recording, organizer, onRetried }: { recording: Meetin
       setError(meetError(t, err instanceof XenaxioApiError ? err.code : "internal"));
     }
   };
-  const clock = (at: string) => new Date(at).toLocaleTimeString(lang === "de" ? "de-DE" : "en-GB", { timeZone: text?.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const clock = (at: string) => new Date(at).toLocaleTimeString(intlLocale(lang), { timeZone: text?.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const why = recording.transcript?.error === "ai_disabled" ? "transcript_off_ai" : recording.transcript?.error === "transcription_off" ? "transcript_off_company" : "transcript_off";
   return (
     <div className="mt-3 border-t border-white/10 pt-3">
@@ -287,7 +289,7 @@ function Shell({ children, accent }: { children: React.ReactNode; accent?: strin
           <span className="text-sm font-semibold">{company?.name ?? t("app_name")}</span>
         )}
         <span className="flex-1" />
-        {(["de", "en"] as Lang[]).map((l) => (
+        {GUEST_LANGS.map((l) => (
           <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={l === lang ? "text-sm font-semibold" : "text-sm text-white/60 hover:text-white"}>
             {l.toUpperCase()}
           </button>
