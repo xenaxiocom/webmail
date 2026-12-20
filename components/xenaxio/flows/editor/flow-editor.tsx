@@ -14,7 +14,18 @@ import type { Viewport } from "@xyflow/react";
 import { ArrowLeft, FlaskConical, Sparkles, Undo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Notice, Spinner } from "@/components/xenaxio/ui";
-import { errorText, type FlowDetail, type FlowProblem, type FlowTemplateJson, type FlowTestRun, type FlowWritten, xenaxio } from "@/lib/xenaxio/api";
+import {
+  errorText,
+  type FlowConnectorAction,
+  type FlowConnectorDef,
+  type FlowConnectorSummary,
+  type FlowDetail,
+  type FlowProblem,
+  type FlowTemplateJson,
+  type FlowTestRun,
+  type FlowWritten,
+  xenaxio,
+} from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { useViewPrefs } from "@/lib/xenaxio/view-prefs";
 import { cn } from "@/lib/utils";
@@ -91,6 +102,9 @@ export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: 
   const [selected, setSelected] = useState<string | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   const [tools, setTools] = useState<string[]>([]);
+  // Step 159: the connectors the company sees, and the descriptions of those the flow's connections use.
+  const [connectors, setConnectors] = useState<FlowConnectorSummary[]>([]);
+  const [defs, setDefs] = useState<Record<string, FlowConnectorDef | null>>({});
   const [undo, setUndo] = useState<FlowFile[]>([]);
   // The test run is an action, not a way the page looks: it stays in this window only.
   const [testOpen, setTestOpen] = useState(false);
@@ -122,6 +136,10 @@ export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: 
     xenaxio
       .toolPermissions()
       .then((p) => !off && setTools(p.tools.filter((x) => x.level !== "deny").map((x) => x.name)))
+      .catch(() => undefined);
+    xenaxio.flows
+      .connectors()
+      .then((r) => !off && setConnectors(r.connectors))
       .catch(() => undefined);
     return () => {
       off = true;
@@ -221,6 +239,39 @@ export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: 
     [problems],
   );
 
+  // Step 159: "<connector>@<major>" of each connection to a connector.
+  const usedConnectors = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [name, c] of Object.entries(isObj(file?.connections) ? file!.connections : {})) {
+      if (isObj(c) && typeof c.connector === "string" && c.connector) out[name] = `${c.connector}@${typeof c.version === "number" ? c.version : 1}`;
+    }
+    return out;
+  }, [file]);
+  useEffect(() => {
+    for (const key of new Set(Object.values(usedConnectors))) {
+      if (key in defs) continue;
+      setDefs((d) => ({ ...d, [key]: null }));
+      const [connector, major] = key.split("@") as [string, string];
+      void xenaxio.flows
+        .connector(connector)
+        .then(async (d) => {
+          if (d.definition.version.split(".")[0] === major) return d.definition;
+          const v = d.versions.find((x) => x.version.split(".")[0] === major);
+          return v ? (await xenaxio.flows.connector(connector, v.version)).definition : null;
+        })
+        .then((def) => setDefs((d) => ({ ...d, [key]: def })))
+        .catch(() => undefined);
+    }
+  }, [usedConnectors, defs]);
+  /** "<connection>.<action>" → the action, for the tool step's fields. */
+  const connectorCalls = useMemo(() => {
+    const out: Record<string, FlowConnectorAction> = {};
+    for (const [name, key] of Object.entries(usedConnectors)) {
+      for (const [aid, a] of Object.entries(defs[key]?.actions ?? {})) out[`${name}.${aid}`] = a;
+    }
+    return out;
+  }, [usedConnectors, defs]);
+
   const lists = useMemo((): Record<ListKind, string[]> => {
     if (!file) return { expr: [], field: [], text: [], skill: [], directory: [], connection: [], subflow: [], tool: [], step: [], param: [] };
     const fields = cardFields(file, scope);
@@ -236,11 +287,11 @@ export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: 
       directory: keysOf(file, "directories"),
       connection: keysOf(file, "connections"),
       subflow: subflowNames(file),
-      tool: ["web.fetch", "web.search", ...mcp, ...tools],
+      tool: ["web.fetch", "web.search", ...mcp, ...Object.keys(connectorCalls), ...tools],
       step: Object.keys(steps),
       param: params,
     };
-  }, [file, scope, steps, tools]);
+  }, [file, scope, steps, tools, connectorCalls]);
 
   if (!file || !flow) {
     return (
@@ -487,6 +538,7 @@ export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: 
                   }}
                   onMakeStart={() => setSteps({ steps, start: selected })}
                   onOpenSubflow={openSubflow}
+                  connectorCalls={connectorCalls}
                 />
               </aside>
             </>
@@ -500,7 +552,7 @@ export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: 
           {view.tab === "params" && <ParamsSection {...sectionProps} />}
           {view.tab === "texts" && <TextsSection {...sectionProps} />}
           {view.tab === "skills" && <SkillsSection {...sectionProps} />}
-          {view.tab === "connections" && <ConnectionsSection {...sectionProps} />}
+          {view.tab === "connections" && <ConnectionsSection {...sectionProps} connectors={connectors} />}
           {view.tab === "json" && <JsonSection file={file} onChange={change} problems={problems} />}
         </div>
       )}

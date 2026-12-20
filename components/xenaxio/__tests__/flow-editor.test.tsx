@@ -14,6 +14,9 @@ const flows = vi.hoisted(() => ({
   testAnswer: vi.fn(),
   testForward: vi.fn(),
   describe: vi.fn(),
+  // Step 159.
+  connectors: vi.fn(async () => ({ connectors: [] })),
+  connector: vi.fn(),
 }));
 vi.mock("@/lib/xenaxio/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/xenaxio/api")>()),
@@ -280,5 +283,70 @@ describe("change in words (stage E4, part D)", () => {
     fireEvent.click(within(bar).getByRole("button", { name: "Ändern" }));
     expect(await within(bar).findByText("Für Ihre Firma ist kein KI-Modell eingerichtet.")).toBeTruthy();
     expect(screen.getByTestId("flow-node-mail")).toBeTruthy();
+  });
+});
+
+describe("connectors in the editor (step 159)", () => {
+  const shopDef = {
+    connector: "shop",
+    version: "1.2.0",
+    title: { de: "Shop" },
+    base_url: "https://api.shop.test",
+    hosts: ["api.shop.test"],
+    auth: { type: "api_key", in: "header", name: "X-Key" },
+    actions: {
+      list_orders: { label: { de: "Bestellungen" }, description: "Lists orders", kind: "read", method: "GET", path: "/orders" },
+      create_order: {
+        label: { de: "Bestellung anlegen" },
+        description: "Creates an order",
+        kind: "write",
+        method: "POST",
+        path: "/orders",
+        input: { type: "object", properties: { customer: { type: "string", description: "Customer id" }, total: { type: "number" } }, required: ["customer"] },
+      },
+    },
+  };
+  const withShop = () => ({
+    ...template(),
+    connections: { shop: { connector: "shop", version: 1 } },
+    steps: { ask: { tool: { call: "shop.create_order" }, next: "done" }, done: { end: "done" } },
+  });
+
+  it("shows the input fields of a connector's action at a tool step and offers its calls", async () => {
+    flows.draft.mockResolvedValue(state(withShop(), []));
+    flows.saveDraft.mockImplementation(async (_id: string, tpl: Record<string, unknown>) => state(tpl, []));
+    flows.connector.mockResolvedValue({ source: "company", definition: shopDef, versions: [{ version: "1.2.0", createdAt: null, createdBy: null }], origin: null, createdBy: null, mayChange: true });
+    render(<FlowEditor id="f1" onClose={() => undefined} />);
+    fireEvent.click(await screen.findByTestId("flow-node-ask"));
+    const form = await screen.findByTestId("flow-step-form");
+    const customer = await within(form).findByLabelText("customer *");
+    expect(within(form).getByText("Bestellung anlegen")).toBeTruthy();
+    expect(within(form).getByText(/wird vor dem Senden bestätigt/)).toBeTruthy();
+    fireEvent.change(customer, { target: { value: "card.customer" } });
+    await waitFor(() => expect(flows.saveDraft).toHaveBeenCalled(), { timeout: 3000 });
+    expect(lastSaved().steps.ask).toEqual({ tool: { call: "shop.create_order", input: { customer: "card.customer" } }, next: "done" });
+    // The calls of the connection are suggestions for tool steps.
+    const options = [...document.querySelectorAll("#flow-editor-list-tool option")].map((o) => (o as HTMLOptionElement).value);
+    expect(options).toEqual(expect.arrayContaining(["shop.list_orders", "shop.create_order"]));
+    expect(flows.connector).toHaveBeenCalledWith("shop");
+  });
+
+  it("picks a connector for a connection in the Connections tab", async () => {
+    flows.connectors.mockResolvedValue({
+      connectors: [
+        { connector: "lexware", version: "2.0.1", title: "Lexware Office", description: null, icon: null, vendor: null, categories: [], auth: "api_key", settings: [], actions: [{ id: "list_contacts", label: "Kontakte", kind: "read", description: "" }], source: "library", off: false, blocked: false, createdBy: null, updatedAt: null },
+      ],
+    } as never);
+    flows.draft.mockResolvedValue(state({ ...template(), connections: { crm: { kind: "http", hosts: ["crm.test"], auth: "bearer" } } }, []));
+    flows.saveDraft.mockImplementation(async (_id: string, tpl: Record<string, unknown>) => state(tpl, []));
+    useSettingsStore.setState({ xenaxioViews: { "flows.editor": { tab: "connections" } } });
+    render(<FlowEditor id="f1" onClose={() => undefined} />);
+    const kind = (await screen.findByLabelText("Art")) as HTMLSelectElement;
+    await waitFor(() => expect(flows.connectors).toHaveBeenCalled());
+    fireEvent.change(kind, { target: { value: "connector" } });
+    await waitFor(() => expect(flows.saveDraft).toHaveBeenCalled(), { timeout: 3000 });
+    expect(lastSaved().connections).toEqual({ crm: { connector: "lexware", version: 1 } });
+    fireEvent.change(screen.getByLabelText("Konnektor"), { target: { value: "lexware" } });
+    await waitFor(() => expect(lastSaved().connections).toEqual({ crm: { connector: "lexware", version: 2 } }), { timeout: 3000 });
   });
 });

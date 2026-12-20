@@ -6,6 +6,8 @@
 // problems the platform's check found are shown at the field they belong to.
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "next-intl";
+import type { FlowConnectorAction } from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { ACTIONS, actionOf, changeAction, isObj, setKey, STEP_ID, type ActionName, type Json, type Step } from "./model";
 import { inputCls, ListInput, MapInput, Row, TextInput, TextsInput, type ListKind } from "./inputs";
@@ -124,9 +126,61 @@ export interface StepFormProps {
   onMakeStart: () => void;
   /** Opens a subflow (parallel and subprocess steps). */
   onOpenSubflow?: (name: string) => void;
+  /** Step 159: "<connection>.<action>" of the flow's connectors → the action (its input fields). */
+  connectorCalls?: Record<string, FlowConnectorAction>;
 }
 
-export function StepForm({ id, step, stepIds, isStart, languages, problems, onChange, onRename, onRemove, onMakeStart, onOpenSubflow }: StepFormProps) {
+function textOf(v: unknown, locale: string, fallback: string): string {
+  if (typeof v === "string") return v;
+  if (isObj(v)) {
+    const o = v as Record<string, unknown>;
+    const s = o[locale] ?? o.en ?? Object.values(o)[0];
+    if (typeof s === "string") return s;
+  }
+  return fallback;
+}
+
+/** Step 159: the input of a connector's action, one field per property of its schema (values are expressions). */
+function ConnectorInput({ id, call, action, value, problems, onChange }: { id: string; call: string; action: FlowConnectorAction; value: unknown; problems: (rest: string) => string[]; onChange: (v: Json | undefined) => void }) {
+  const t = useXT();
+  const locale = useLocale();
+  const input: Json = isObj(value) ? value : {};
+  const props = action.input?.properties ?? {};
+  const required = new Set(action.input?.required ?? []);
+  const extra = Object.keys(input).filter((k) => !(k in props));
+  return (
+    <div className="space-y-2 rounded-md border border-border p-2">
+      <p className="text-xs">
+        <span className="font-medium">{textOf(action.label, locale, call)}</span>
+        {" · "}
+        <span className={action.kind === "write" ? "text-warning" : "text-muted-foreground"}>{t(`flow_editor.connector_${action.kind}`)}</span>
+      </p>
+      <p className="text-xs text-muted-foreground">{action.description}</p>
+      {Object.keys(props).length === 0 && <p className="text-xs text-muted-foreground">{t("flow_editor.connector_no_input")}</p>}
+      {Object.entries(props).map(([name, p]) => {
+        const fid = `${id}-in-${name}`;
+        const hint = [p.description, p.enum ? p.enum.join(" | ") : undefined, p.type].filter(Boolean).join(" · ");
+        return (
+          <Row key={name} label={name + (required.has(name) ? " *" : "")} hint={hint} htmlFor={fid} problems={problems(`tool.input.${name}`)}>
+            <TextInput
+              id={fid}
+              value={input[name]}
+              list="expr"
+              mono
+              onChange={(v) => {
+                const next = setKey(input, name, v || undefined);
+                onChange(Object.keys(next).length ? next : undefined);
+              }}
+            />
+          </Row>
+        );
+      })}
+      {extra.length > 0 && <p className="text-xs text-warning">{t("flow_editor.connector_extra", { names: extra.join(", ") })}</p>}
+    </div>
+  );
+}
+
+export function StepForm({ id, step, stepIds, isStart, languages, problems, onChange, onRename, onRemove, onMakeStart, onOpenSubflow, connectorCalls = {} }: StepFormProps) {
   const t = useXT();
   const action = actionOf(step);
   const [name, setName] = useState(id);
@@ -234,6 +288,9 @@ export function StepForm({ id, step, stepIds, isStart, languages, problems, onCh
               const p = at(`${action}.${key}`);
               const v = isObj(body) ? body[key] : undefined;
               const label = t(`flow_editor.key_${key}`) + (req ? " *" : "");
+              const call = action === "tool" && isObj(body) && typeof body.call === "string" ? body.call : "";
+              if (key === "input" && connectorCalls[call])
+                return <ConnectorInput key={key} id={fid(key)} call={call} action={connectorCalls[call]} value={v} problems={at} onChange={(nv) => setBody(key, nv)} />;
               return (
                 <Row key={key} label={label} htmlFor={fid(key)} problems={p}>
                   {kind.k === "text" && <TextInput id={fid(key)} value={v} list={kind.list} mono={kind.mono} invalid={p.length > 0} onChange={(nv) => setBody(key, nv)} />}
