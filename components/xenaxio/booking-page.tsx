@@ -6,8 +6,8 @@
 //   /book/manage/#<token>         the visitor's link from the e-mail: move or cancel
 // The platform serves this one page for every /book/… address and it reads the
 // address itself. Times are shown in the visitor's zone (changeable); the page
-// speaks German or English by the browser, with a switch.
-import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+// speaks a guest language by the browser or by ?lang=, with a switch.
+import { type CSSProperties, type FormEvent, type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Calendar, CheckCircle, ChevronLeft, ChevronRight, Clock, Globe, MapPin, Phone, Video } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/xenaxio/ui";
@@ -34,6 +34,7 @@ import {
   timeZones,
   zonedToUtc,
 } from "@/lib/xenaxio/booking";
+import { type EmbedGuest, useEmbedMessages } from "@/lib/xenaxio/booking-embed";
 import { intlLocale, mailLocale } from "@/lib/xenaxio/bff";
 import { useGuestLang } from "@/lib/xenaxio/guest-lang";
 import { translate } from "@/lib/xenaxio/i18n";
@@ -140,6 +141,7 @@ function Shell({
   legal,
   embed,
   accent,
+  content,
   children,
 }: {
   lang: Lang;
@@ -147,6 +149,7 @@ function Shell({
   legal?: Legal | null;
   embed: EmbedOptions;
   accent: string | null;
+  content: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) {
   const t: T = useCallback((k, v) => translate(lang, k, v), [lang]);
@@ -176,7 +179,7 @@ function Shell({
     >
       {/* A transparent frame shows the website behind it. */}
       {transparent && <style>{"html,body{background:transparent!important}"}</style>}
-      <div className={`mx-auto w-full ${embed.embed ? "" : "max-w-4xl"}`}>
+      <div ref={content} className={`mx-auto w-full ${embed.embed ? "" : "max-w-4xl"}`}>
         {!embed.embed && (
           <header className="mb-4 flex items-center justify-between gap-3">
             <div className="min-h-8">
@@ -563,7 +566,7 @@ interface PageMeta {
   color?: string | null;
 }
 
-function TypePage({ t, lang, user, typeSlug, details, onMeta }: { t: T; lang: Lang; user: string; typeSlug: string; details: boolean; onMeta: (m: PageMeta) => void }) {
+function TypePage({ t, lang, user, typeSlug, details, guest, onMeta }: { t: T; lang: Lang; user: string; typeSlug: string; details: boolean; guest: EmbedGuest | null; onMeta: (m: PageMeta) => void }) {
   const [data, setData] = useState<{ person: PublicPerson; type: PublicType } | null>(null);
   const [missing, setMissing] = useState(false);
   useBookingTitle(data && [data.type.title, data.person.name]);
@@ -586,6 +589,11 @@ function TypePage({ t, lang, user, typeSlug, details, onMeta }: { t: T; lang: La
       })
       .catch(() => setMissing(true));
   }, [user, typeSlug, onMeta]);
+
+  // The website already knows the guest: what they typed here themselves stays.
+  useEffect(() => {
+    if (guest) setDraft((d) => ({ ...d, name: d.name || guest.name, email: d.email || guest.email }));
+  }, [guest]);
 
   const load = useCallback((from: Date, to: Date) => booking.slots(user, typeSlug, from, to).then((r) => r.slots), [user, typeSlug]);
 
@@ -996,14 +1004,17 @@ export function BookingPage() {
   const { lang, setLang, version } = useGuestLang("de");
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [embed, setEmbed] = useState<EmbedOptions>(() => parseEmbed(""));
+  const content = useRef<HTMLDivElement>(null);
+  const guest = useEmbedMessages(embed.embed, content);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- version: the language's strings arrived
   const t: T = useCallback((k, v) => translate(lang, k, v), [lang, version]);
   const company = meta?.look?.theme;
   useForcedTheme(embed.theme ?? (company === "light" || company === "dark" ? company : null), embed.embed && embed.background === "transparent");
 
   useEffect(() => {
-    setLang(guestLocale());
-    setEmbed(parseEmbed(window.location.search));
+    const options = parseEmbed(window.location.search);
+    setLang(options.lang ?? guestLocale());
+    setEmbed(options);
     const read = () => setRoute(parseBookingRoute(window.location.pathname, window.location.hash));
     read();
     window.addEventListener("hashchange", read);
@@ -1014,11 +1025,11 @@ export function BookingPage() {
   }, [lang]);
 
   return (
-    <Shell lang={lang} setLang={setLang} legal={meta?.legal} embed={embed} accent={meta?.color ?? null}>
+    <Shell lang={lang} setLang={setLang} legal={meta?.legal} embed={embed} accent={meta?.color ?? null} content={content}>
       {!route ? (
         <Message title={t("booking.loading")} />
       ) : route.kind === "type" ? (
-        <TypePage key={`${route.user}/${route.type}`} t={t} lang={lang} user={route.user} typeSlug={route.type} details={embed.details} onMeta={setMeta} />
+        <TypePage key={`${route.user}/${route.type}`} t={t} lang={lang} user={route.user} typeSlug={route.type} details={embed.details} guest={guest} onMeta={setMeta} />
       ) : route.kind === "person" ? (
         <PersonPage t={t} user={route.user} onMeta={setMeta} />
       ) : route.kind === "manage" ? (

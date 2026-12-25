@@ -21,6 +21,7 @@ vi.mock("@/lib/xenaxio/booking", async (orig) => ({ ...(await orig<typeof import
 
 import { XenaxioApiError } from "@/lib/xenaxio/api";
 import { addDays, embedUrl, localDate, parseEmbed, zonedToUtc } from "@/lib/xenaxio/booking";
+import { guestOfMessage } from "@/lib/xenaxio/booking-embed";
 import { accentStyle, BookingPage, parseBookingRoute } from "../booking-page";
 import { embedCode, slugify } from "../booking-settings";
 
@@ -289,8 +290,9 @@ describe("step 56: look of the booking page", () => {
   });
 
   it("reads and builds the embedding parameters", () => {
-    expect(parseEmbed("?embed=1&theme=dark&bg=transparent&color=0F766E&details=0")).toEqual({ embed: true, theme: "dark", background: "transparent", color: "#0f766e", details: false });
-    expect(parseEmbed("?theme=blue&bg=red&color=javascript:x")).toEqual({ embed: false, theme: null, background: null, color: null, details: true });
+    expect(parseEmbed("?embed=1&theme=dark&bg=transparent&color=0F766E&details=0")).toEqual({ embed: true, theme: "dark", background: "transparent", color: "#0f766e", details: false, lang: null });
+    expect(parseEmbed("?theme=blue&bg=red&color=javascript:x&lang=fr")).toEqual({ embed: false, theme: null, background: null, color: null, details: true, lang: null });
+    expect(parseEmbed("?embed=1&lang=de").lang).toBe("de");
     expect(embedUrl("https://a.test/book/eugen/demo", { theme: "light", transparent: true, details: false })).toBe("https://a.test/book/eugen/demo?embed=1&theme=light&bg=transparent&details=0");
     expect(embedUrl("https://a.test/book/eugen/demo", {})).toBe("https://a.test/book/eugen/demo?embed=1");
   });
@@ -331,6 +333,49 @@ describe("step 56: look of the booking page", () => {
     expect(container.querySelector("main")!.style.getPropertyValue("--color-primary")).toBe("#dc2626");
     expect(container.querySelector("style")?.textContent).toContain("background:transparent");
     expect(document.documentElement.style.colorScheme).toBe("normal");
+  });
+
+  it("?lang= decides the language, not the browser", async () => {
+    at("/book/eugen/demo?lang=en");
+    api.type.mockResolvedValue({ person, type, legal: { imprintUrl: null, privacyUrl: null } });
+    render(<BookingPage />);
+    expect(await screen.findByText("Choose a day and time")).toBeTruthy();
+    await waitFor(() => expect(document.documentElement.lang).toBe("en"));
+  });
+
+  it("takes only the guest out of a website's message", () => {
+    expect(guestOfMessage({ xenaxio: "booking", guest: { name: " Anna ", email: "anna@example.com", x: 1 } })).toEqual({ name: "Anna", email: "anna@example.com" });
+    for (const other of [null, "x", { guest: { name: "Anna" } }, { xenaxio: "booking" }, { xenaxio: "booking", guest: null }, { xenaxio: "booking", guest: { name: 1 } }]) expect(guestOfMessage(other)).toBeNull();
+  });
+
+  it("embedded: says it is ready and fills in the guest the website names, nobody else's", async () => {
+    at("/book/eugen/demo?embed=1");
+    const website = { postMessage: vi.fn() };
+    const parent = vi.spyOn(window, "parent", "get").mockReturnValue(website as unknown as Window);
+    try {
+      const start = new Date(Date.now() + 2 * 86_400_000);
+      start.setUTCHours(9, 0, 0, 0);
+      api.type.mockResolvedValue({ person, type, legal: { imprintUrl: null, privacyUrl: null } });
+      api.slots.mockResolvedValue({ slots: [start.toISOString()] });
+      render(<BookingPage />);
+      await waitFor(() => expect(website.postMessage).toHaveBeenCalledWith({ xenaxio: "booking", event: "ready" }, "*"));
+      const say = (source: unknown, name: string) => {
+        const e = new MessageEvent("message", { data: { xenaxio: "booking", guest: { name, email: "anna@example.com" } } });
+        Object.defineProperty(e, "source", { value: source });
+        fireEvent(window, e);
+      };
+      say(website, "Anna Muster");
+      say({}, "Mallory");
+      const time = await screen.findByRole("button", { name: hhmm(start) }).catch(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Nächster Monat" }));
+        return screen.findByRole("button", { name: hhmm(start) });
+      });
+      fireEvent.click(time);
+      expect((screen.getByLabelText(/^Vor- und Nachname/) as HTMLInputElement).value).toBe("Anna Muster");
+      expect((screen.getByLabelText(/^E-Mail/) as HTMLInputElement).value).toBe("anna@example.com");
+    } finally {
+      parent.mockRestore();
+    }
   });
 });
 

@@ -123,6 +123,8 @@ export interface EmbedOptions {
   color: string | null;
   /** The column with the person, the description and the place. */
   details: boolean;
+  /** The page's language; null: the visitor's browser decides. Works without embed=1 too. */
+  lang: GuestLang | null;
 }
 
 const hexParam = (v: string | null) => {
@@ -130,7 +132,7 @@ const hexParam = (v: string | null) => {
   return m ? `#${m[1]!.toLowerCase()}` : null;
 };
 
-/** ?embed=1&theme=dark&bg=transparent&color=0f766e&details=0 */
+/** ?embed=1&theme=dark&bg=transparent&color=0f766e&details=0&lang=de */
 export function parseEmbed(search: string): EmbedOptions {
   const q = new URLSearchParams(search);
   const theme = q.get("theme");
@@ -141,6 +143,7 @@ export function parseEmbed(search: string): EmbedOptions {
     background: bg === "transparent" ? "transparent" : hexParam(bg),
     color: hexParam(q.get("color")),
     details: q.get("details") !== "0",
+    lang: guestLangOf(q.get("lang")),
   };
 }
 
