@@ -8,7 +8,7 @@
 // address itself. Times are shown in the visitor's zone (changeable); the page
 // speaks a guest language by the browser or by ?lang=, with a switch.
 import { type CSSProperties, type FormEvent, type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Calendar, CheckCircle, ChevronLeft, ChevronRight, Clock, Globe, MapPin, Phone, Video } from "@/components/icons";
+import { Calendar, Check, ChevronLeft, ChevronRight, Clock, Globe, MapPin, Phone, Video } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/xenaxio/ui";
 import { withBasePath } from "@/lib/browser-navigation";
@@ -70,17 +70,42 @@ function errorMessage(t: T, err: unknown): string {
 function useFormat(lang: Lang, timeZone: string) {
   return useMemo(() => {
     const locale = intlLocale(lang);
+    // "понедельник" → "Понедельник"; only the first letter, unlike CSS capitalize.
+    const upper = (text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+    const hour = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" });
+    const dayShort = new Intl.DateTimeFormat(locale, { timeZone, weekday: "long", day: "numeric", month: "long" });
+    const dayMonth = new Intl.DateTimeFormat(locale, { timeZone, day: "numeric", month: "long" });
+    const monthShort = new Intl.DateTimeFormat(locale, { timeZone, month: "short" });
     const time = new Intl.DateTimeFormat(locale, { timeZone, hour: "2-digit", minute: "2-digit" });
     const day = new Intl.DateTimeFormat(locale, { timeZone, weekday: "long", day: "numeric", month: "long", year: "numeric" });
     return {
       time: (iso: string | Date) => time.format(new Date(iso)),
       day: (iso: string | Date) => day.format(new Date(iso)),
       range: (start: string, end: string) => `${day.format(new Date(start))}, ${time.format(new Date(start))}–${time.format(new Date(end))}`,
-      month: (y: number, m: number) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15))),
-      weekdays: Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 2 + i)))),
+      hour: (iso: string) => Number(hour.format(new Date(iso))),
+      dayTitle: (iso: string | Date) => upper(dayShort.format(new Date(iso))),
+      dayMonth: (iso: string | Date) => dayMonth.format(new Date(iso)),
+      monthShort: (iso: string | Date) => monthShort.format(new Date(iso)).replace(/\.$/, ""),
+      hours: (start: string, end: string) => `${time.format(new Date(start))}–${time.format(new Date(end))}`,
+      weekdays: Array.from({ length: 7 }, (_, i) => upper(new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 2 + i))))),
     };
   }, [lang, timeZone]);
 }
+
+// --- Looks ---------------------------------------------------------------------
+
+// The company's colour is only a surface here (its text colour is chosen to be
+// readable on it) or an underline: as text, a light one is unreadable on white.
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+const buttonBase = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-base disabled:opacity-50 ${focusRing}`;
+const primaryButton = `${buttonBase} bg-primary font-semibold text-primary-foreground hover:bg-primary/90`;
+const plainButton = `${buttonBase} border border-muted-foreground/70 font-medium hover:bg-muted`;
+const linkButton = `min-h-11 rounded text-left text-[0.9375rem] font-medium underline decoration-primary decoration-2 underline-offset-4 hover:decoration-4 ${focusRing}`;
+const input = "h-12 rounded-xl border-muted-foreground/70 px-3.5 text-base";
+const textarea = `block w-full rounded-xl border border-muted-foreground/70 bg-background px-3.5 py-3 text-base ${focusRing}`;
+const heading = "text-2xl font-semibold leading-tight tracking-tight";
+/** Quiet surface in the company's colour; neutral on dark, where a tint turns muddy. */
+const tint = "bg-primary/15 dark:bg-muted";
 
 // --- Frame ---------------------------------------------------------------------
 
@@ -175,28 +200,28 @@ function Shell({
       lang={lang}
       // In a transparent frame the form controls still follow the page's light or dark.
       style={{ ...pageStyle, ...accentStyle(embed.color ?? accent, dark), ...(transparent ? { colorScheme: dark ? "dark" : "light" } : {}) }}
-      className={`min-h-dvh ${transparent ? "bg-transparent" : pageStyle ? "" : embed.embed ? "bg-background" : "bg-muted/40"} ${embed.embed ? "p-1 sm:p-2" : "px-4 py-6 sm:py-10"}`}
+      className={`min-h-dvh ${transparent ? "bg-transparent" : pageStyle ? "" : embed.embed ? "bg-background" : "bg-muted dark:bg-background"} ${embed.embed ? "p-1 sm:p-2" : "px-3 py-4 sm:px-6 sm:py-8"}`}
     >
       {/* A transparent frame shows the website behind it. */}
       {transparent && <style>{"html,body{background:transparent!important}"}</style>}
-      <div ref={content} className={`mx-auto w-full ${embed.embed ? "" : "max-w-4xl"}`}>
+      <div ref={content} className={`mx-auto w-full ${embed.embed ? "" : "max-w-[70rem]"}`}>
         {!embed.embed && (
-          <header className="mb-4 flex items-center justify-between gap-3">
+          <header className="mb-5 flex items-center justify-between gap-3">
             <div className="min-h-8">
               {company?.logoUrl ? (
-                <img src={withBasePath(company.logoUrl)} alt={company.name} className="max-h-10 max-w-[200px] w-auto object-contain" />
+                <img src={withBasePath(company.logoUrl)} alt={company.name} className="max-h-12 max-w-[180px] w-auto object-contain sm:max-h-16 sm:max-w-[260px]" />
               ) : company ? (
-                <span className="font-semibold">{company.name}</span>
+                <span className="inline-block rounded-lg bg-card px-3 py-1.5 text-lg font-semibold text-card-foreground">{company.name}</span>
               ) : null}
             </div>
-            <div className="flex gap-1 text-xs" role="group" aria-label={t("booking.language")}>
+            <div className="flex shrink-0 rounded-xl bg-card p-1 text-sm font-semibold" role="group" aria-label={t("booking.language")}>
               {GUEST_LANGS.map((l) => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => setLang(l)}
                   aria-pressed={lang === l}
-                  className={`rounded px-2 py-1 ${lang === l ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"}`}
+                  className={`min-h-9 min-w-10 rounded-lg px-2 ${focusRing} ${lang === l ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"}`}
                 >
                   {l.toUpperCase()}
                 </button>
@@ -204,21 +229,21 @@ function Shell({
             </div>
           </header>
         )}
-        <div className={`overflow-hidden rounded-xl bg-background ${transparent ? "" : "border border-border shadow-sm"}`}>{children}</div>
-        <footer className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <div className={`@container overflow-hidden rounded-3xl bg-card text-card-foreground ${transparent ? "" : embed.embed ? "border border-border" : "shadow-xl"}`}>{children}</div>
+        <footer className={`mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-5 gap-y-1 rounded-lg px-3 py-1.5 text-sm text-muted-foreground${background ? " bg-card" : ""}`}>
           {links.map((l) => (
             <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="hover:underline">
               {l.label}
             </a>
           ))}
-          <span className={background && !embed.embed ? "rounded bg-background/80 px-1.5 py-0.5" : undefined}>{t("booking.powered")}</span>
+          <span>{t("booking.powered")}</span>
         </footer>
       </div>
     </main>
   );
 }
 
-function Avatar({ person, size = 56 }: { person: PublicPerson; size?: number }) {
+function Avatar({ person }: { person: PublicPerson }) {
   const [broken, setBroken] = useState(false);
   const initials = person.name
     .split(/\s+/)
@@ -226,10 +251,11 @@ function Avatar({ person, size = 56 }: { person: PublicPerson; size?: number }) 
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const box = "h-20 w-20 shrink-0 rounded-3xl @3xl:h-32 @3xl:w-32";
   return person.hasAvatar && !broken ? (
-    <img src={withBasePath(booking.avatarUrl(person.slug))} alt="" width={size} height={size} onError={() => setBroken(true)} className="rounded-full object-cover" style={{ width: size, height: size }} />
+    <img src={withBasePath(booking.avatarUrl(person.slug))} alt="" width={128} height={128} onError={() => setBroken(true)} className={`${box} object-cover`} />
   ) : (
-    <span className="flex items-center justify-center rounded-full bg-primary/15 font-semibold text-primary" style={{ width: size, height: size }} aria-hidden="true">
+    <span className={`${box} flex items-center justify-center bg-primary text-3xl font-semibold text-primary-foreground`} aria-hidden="true">
       {initials}
     </span>
   );
@@ -240,9 +266,9 @@ function PlaceLine({ t, kind, value, booked = false }: { t: T; kind: PublicType[
   // Step 78: a booked Xenaxio Meeting shows its own link.
   if (kind === "meeting" && booked && /^https:\/\/\S+\/meet\/[a-z0-9]{10,32}$/.test(value)) {
     return (
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+      <p className="flex items-start gap-2.5 text-[0.9375rem] text-muted-foreground">
         <span className="mt-0.5 shrink-0">{icon}</span>
-        <a href={value} target="_blank" rel="noopener" className="text-primary underline">
+        <a href={value} target="_blank" rel="noopener" className="text-foreground underline decoration-primary decoration-2 underline-offset-4">
           {t("booking.place.meeting_booked")}
         </a>
       </p>
@@ -251,7 +277,7 @@ function PlaceLine({ t, kind, value, booked = false }: { t: T; kind: PublicType[
   // A booked video meeting shows its link instead of "you get the link with the confirmation".
   const text = kind === "address" && value ? value : booked && kind === "video" ? t("booking.place.video_booked") : t(`booking.place.${kind}`);
   return (
-    <p className="flex items-start gap-2 text-sm text-muted-foreground">
+    <p className="flex items-start gap-2.5 text-[0.9375rem] text-muted-foreground">
       <span className="mt-0.5 shrink-0">{icon}</span>
       <span>{text}</span>
     </p>
@@ -262,17 +288,51 @@ function Message({ title, children, icon }: { title: string; children?: ReactNod
   return (
     <div className="px-6 py-12 text-center">
       {icon && <div className="mb-3 flex justify-center">{icon}</div>}
-      <h1 className="text-xl font-semibold">{title}</h1>
-      {children && <div className="mx-auto mt-2 max-w-md space-y-3 text-sm text-muted-foreground">{children}</div>}
+      <h1 className={heading}>{title}</h1>
+      {children && <div className="mx-auto mt-2 max-w-md space-y-3 text-base text-muted-foreground">{children}</div>}
+    </div>
+  );
+}
+
+/** The booked or chosen time, large. */
+function TimeBlock({ hours, day, zone, children }: { hours: string; day: string; zone?: string; children?: ReactNode }) {
+  return (
+    <div className={`flex flex-wrap items-center justify-between gap-x-5 gap-y-1 rounded-2xl px-5 py-4 ${tint}`}>
+      <div>
+        <p className={`font-semibold leading-tight tracking-tight tabular-nums ${zone ? "text-4xl" : "text-2xl"}`}>{hours}</p>
+        <p className="mt-1 text-base">{day}</p>
+        {zone && <p className="text-sm text-muted-foreground">{zone.replace(/_/g, " ")}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** The last step: a check mark in the company's colour and what happens next. */
+function Finished({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="max-w-2xl space-y-6" role="status">
+      <div className="flex items-center gap-4">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <Check className="h-7 w-7" />
+        </span>
+        <h2 className="text-3xl font-semibold leading-tight tracking-tight">{title}</h2>
+      </div>
+      {children}
     </div>
   );
 }
 
 // --- Day and time picker ---------------------------------------------------------
 
+const WEEKS = 4;
+/** The Monday of a day's week (both YYYY-MM-DD). */
+const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
+
 /**
- * A month of days in the visitor's zone with the free starts the platform
- * offers; days without free time can still be chosen to ask for a time.
+ * Four weeks of days in the visitor's zone with the free starts the platform
+ * offers, beginning with the week of the first free one: no weeks that are
+ * over. Only days with free time can be chosen.
  */
 function SlotPicker({
   t,
@@ -299,7 +359,10 @@ function SlotPicker({
   const f = useFormat(lang, timeZone);
   const today = localDate(new Date(), timeZone);
   const lastDay = localDate(new Date(Date.now() + horizonDays * 86_400_000), timeZone);
-  const [month, setMonth] = useState(() => today.slice(0, 7));
+  // `home`: the first week shown; earlier ones hold no free time.
+  const [home, setHome] = useState(() => mondayOf(today));
+  const [start, setStart] = useState(home);
+  const anchored = useRef(false);
   const [slots, setSlots] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(null);
@@ -308,21 +371,28 @@ function SlotPicker({
     let live = true;
     setSlots(null);
     setError(null);
-    const first = `${month}-01`;
-    const next = addDays(`${month}-28`, 7).slice(0, 7) + "-01";
-    const from = new Date(Math.max(zonedToUtc(first, timeZone).getTime(), Date.now()));
-    const to = zonedToUtc(next, timeZone);
-    if (to <= from) {
-      setSlots([]);
-      return;
-    }
+    const from = new Date(Math.max(zonedToUtc(start, timeZone).getTime(), Date.now()));
+    const to = zonedToUtc(addDays(start, WEEKS * 7), timeZone);
     load(from, to)
-      .then((s) => live && setSlots(s))
+      .then((s) => {
+        if (!live) return;
+        if (!anchored.current) {
+          anchored.current = true;
+          const first = s.map((x) => localDate(new Date(x), timeZone)).sort()[0];
+          const week = first ? mondayOf(first) : start;
+          if (week > start) {
+            setHome(week);
+            setStart(week);
+            return;
+          }
+        }
+        setSlots(s);
+      })
       .catch((err: unknown) => live && (setError(errorMessage(t, err)), setSlots([])));
     return () => {
       live = false;
     };
-  }, [month, timeZone, load, t, reloadKey]);
+  }, [start, timeZone, load, t, reloadKey]);
 
   const byDay = useMemo(() => {
     const m = new Map<string, string[]>();
@@ -333,116 +403,138 @@ function SlotPicker({
     return m;
   }, [slots, timeZone]);
 
-  // Pick the first day with free time once the month is loaded.
+  // Pick the first day with free time once the weeks are loaded.
   useEffect(() => {
     if (!slots) return;
-    if (day && day.startsWith(month)) return;
+    if (day && byDay.has(day)) return;
     setDay([...byDay.keys()].sort()[0] ?? null);
-  }, [slots, byDay, month, day]);
+  }, [slots, byDay, day]);
 
-  const [y, m] = month.split("-").map(Number) as [number, number];
-  const first = `${month}-01`;
-  const lead = (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => addDays(first, i))];
-  const shift = (n: number) => {
-    const d = new Date(Date.UTC(y, m - 1 + n, 1));
-    setMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+  const days = Array.from({ length: WEEKS * 7 }, (_, i) => addDays(start, i));
+  const noon = (d: string) => zonedToUtc(`${d}T12:00`, timeZone);
+  const shift = (weeks: number) => {
+    const next = addDays(start, weeks * 7);
+    setStart(next < home ? home : next);
     setDay(null);
   };
-  const canBack = month > today.slice(0, 7);
-  const canForward = month < lastDay.slice(0, 7);
+  // In another zone a free time may fall into an earlier week: look for the first one again.
+  const changeZone = (zone: string) => {
+    const first = mondayOf(localDate(new Date(), zone));
+    anchored.current = false;
+    setHome(first);
+    setStart(first);
+    setDay(null);
+    setTimeZone(zone);
+  };
+  const canBack = start > home;
+  const canForward = addDays(start, WEEKS * 7) <= lastDay;
   const times = day ? (byDay.get(day) ?? []) : [];
-  const monthEmpty = slots !== null && slots.length === 0 && !error;
+  const parts = (
+    [
+      ["morning", 0, 12],
+      ["afternoon", 12, 17],
+      ["evening", 17, 24],
+    ] as const
+  )
+    .map(([key, from, to]) => ({ key, times: times.filter((s) => f.hour(s) >= from && f.hour(s) < to) }))
+    .filter((p) => p.times.length);
+  const empty = slots !== null && slots.length === 0 && !error;
   const zones = useMemo(() => timeZones([timeZone, browserTimeZone(), "Europe/Berlin"]), [timeZone]);
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,26rem)_200px]">
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold capitalize">{f.month(y, m)}</h2>
-          <div className="flex gap-1">
-            <button type="button" onClick={() => shift(-1)} disabled={!canBack} className="rounded-md p-1.5 hover:bg-muted disabled:opacity-30" aria-label={t("booking.prev_month")}>
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button type="button" onClick={() => shift(1)} disabled={!canForward} className="rounded-md p-1.5 hover:bg-muted disabled:opacity-30" aria-label={t("booking.next_month")}>
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground" aria-hidden="true">
-          {f.weekdays.map((w) => (
-            <div key={w} className="py-1">
-              {w}
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-1" role="grid" aria-busy={slots === null}>
-          {cells.map((d, i) => {
-            if (!d) return <div key={`e${i}`} />;
-            const free = byDay.has(d);
-            const usable = d >= today && d <= lastDay;
-            const selected = d === day;
-            return (
-              <button
-                key={d}
-                type="button"
-                disabled={!usable || slots === null}
-                onClick={() => setDay(d)}
-                aria-pressed={selected}
-                aria-label={`${f.day(zonedToUtc(`${d}T12:00`, timeZone))}${free ? "" : ` – ${t("booking.no_times_short")}`}`}
-                className={`aspect-square rounded-full text-sm transition-colors disabled:opacity-25 ${
-                  selected ? "bg-primary text-primary-foreground font-semibold" : free ? "bg-primary/10 text-primary font-semibold hover:bg-primary/20" : "text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                {Number(d.slice(8))}
+    <div className="@container">
+      <div className="grid gap-7 @xl:grid-cols-[minmax(0,1fr)_13rem] @2xl:grid-cols-[minmax(0,1fr)_15rem] @2xl:gap-9">
+        <div className="w-full max-w-[30rem]">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-base text-muted-foreground" aria-live="polite">
+              {f.dayMonth(noon(days[0]!))} – {f.dayMonth(noon(days[days.length - 1]!))}
+            </p>
+            <div className="flex gap-1">
+              <button type="button" onClick={() => shift(-WEEKS)} disabled={!canBack} className={`flex h-11 w-11 items-center justify-center rounded-xl hover:bg-muted disabled:opacity-30 ${focusRing}`} aria-label={t("booking.prev_month")}>
+                <ChevronLeft className="h-5 w-5" />
               </button>
-            );
-          })}
-        </div>
-        <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-          <Globe className="h-4 w-4 shrink-0" />
-          <span className="sr-only">{t("booking.time_zone")}</span>
-          <select value={timeZone} onChange={(e) => setTimeZone(e.target.value)} className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-sm">
-            {zones.map((z) => (
-              <option key={z} value={z}>
-                {z.replace(/_/g, " ")}
-              </option>
-            ))}
-          </select>
-        </label>
-        {error && (
-          <div className="mt-3">
-            <Notice kind="error">{error}</Notice>
+              <button type="button" onClick={() => shift(WEEKS)} disabled={!canForward} className={`flex h-11 w-11 items-center justify-center rounded-xl hover:bg-muted disabled:opacity-30 ${focusRing}`} aria-label={t("booking.next_month")}>
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
           </div>
-        )}
-      </div>
-      <div>
-        {slots === null ? (
-          <p className="text-sm text-muted-foreground">{t("booking.loading")}</p>
-        ) : day ? (
-          <>
-            <h3 className="mb-2 text-sm font-medium">{f.day(zonedToUtc(`${day}T12:00`, timeZone))}</h3>
-            {times.length ? (
-              <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 md:grid-cols-1">
-                {times.map((s) => (
-                  <button key={s} type="button" onClick={() => onPick(s)} className="rounded-md border border-primary/40 px-3 py-2 text-sm font-medium text-primary hover:bg-primary hover:text-primary-foreground">
-                    {f.time(s)}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t("booking.no_times_day")}</p>
-            )}
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">{monthEmpty ? t("booking.no_times_month") : t("booking.pick_day")}</p>
-        )}
-        {onNoFit && slots !== null && (monthEmpty || (day && times.length === 0)) && (
-          <button type="button" onClick={onNoFit} className="mt-4 text-left text-sm font-medium text-primary hover:underline">
-            {t("booking.ask_other_time")}
-          </button>
-        )}
+          <div className="mb-1 grid grid-cols-7 gap-1.5 text-center text-sm text-muted-foreground" aria-hidden="true">
+            {f.weekdays.map((w) => (
+              <div key={w}>{w}</div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1.5" aria-busy={slots === null}>
+            {days.map((d) => {
+              const free = byDay.has(d);
+              const selected = d === day;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={!free}
+                  onClick={() => setDay(d)}
+                  aria-pressed={selected}
+                  aria-label={`${f.day(noon(d))}${free ? "" : ` – ${t("booking.no_times_short")}`}`}
+                  className={`flex aspect-square w-full min-w-0 flex-col items-center justify-center rounded-xl text-[1.0625rem] leading-tight transition-colors ${focusRing} ${
+                    selected ? "bg-primary font-semibold text-primary-foreground ring-1 ring-inset ring-foreground/50" : free ? `${tint} font-semibold hover:ring-2 hover:ring-inset hover:ring-primary` : "text-muted-foreground"
+                  }`}
+                >
+                  {Number(d.slice(8))}
+                  {d.endsWith("-01") && <span className="text-xs font-medium">{f.monthShort(noon(d))}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <label className="mt-4 flex items-center gap-2.5 text-muted-foreground">
+            <Globe className="h-[18px] w-[18px] shrink-0" />
+            <span className="sr-only">{t("booking.time_zone")}</span>
+            <select value={timeZone} onChange={(e) => changeZone(e.target.value)} className={`h-11 min-w-0 max-w-full rounded-lg bg-card px-1.5 text-[0.9375rem] text-foreground ${focusRing}`}>
+              {zones.map((z) => (
+                <option key={z} value={z}>
+                  {z.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+          {error && (
+            <div className="mt-3">
+              <Notice kind="error">{error}</Notice>
+            </div>
+          )}
+        </div>
+        <div>
+          {slots === null ? (
+            <p className="text-base text-muted-foreground">{t("booking.loading")}</p>
+          ) : day ? (
+            <>
+              <h3 className="mb-4 text-lg font-semibold leading-snug">{f.dayTitle(noon(day))}</h3>
+              {parts.map((p) => (
+                <div key={p.key} className="mb-4">
+                  <p className="mb-2 text-sm text-muted-foreground">{t(`booking.${p.key}`)}</p>
+                  <div className={`grid grid-cols-3 gap-2 ${times.length > 16 ? "" : "@xl:grid-cols-2"}`}>
+                    {p.times.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => onPick(s)}
+                        className={`min-h-12 rounded-xl border border-muted-foreground/70 text-base font-semibold tabular-nums hover:border-primary hover:bg-primary hover:text-primary-foreground ${focusRing}`}
+                      >
+                        {f.time(s)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </>
+          ) : (
+            <p className="text-base text-muted-foreground">{empty ? t("booking.no_times_month") : t("booking.pick_day")}</p>
+          )}
+          {onNoFit && slots !== null && (
+            <button type="button" onClick={onNoFit} className={linkButton}>
+              {t("booking.ask_other_time")}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -462,33 +554,35 @@ interface GuestDraft {
 function GuestFields({ t, type, draft, setDraft }: { t: T; type: PublicType; draft: GuestDraft; setDraft: (d: GuestDraft) => void }) {
   const field = (key: keyof GuestDraft) => ({ value: draft[key], onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value }) });
   const label = (text: string, required: boolean) => (
-    <span className="mb-1 block text-sm font-medium">
+    <span className="mb-1.5 block text-[0.9375rem] font-medium">
       {text}
       {required ? " *" : <span className="font-normal text-muted-foreground"> ({t("booking.optional")})</span>}
     </span>
   );
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-4">
+      <div className="grid gap-4 @lg:grid-cols-2">
       <label className="block">
         {label(t("booking.name"), true)}
-        <Input required maxLength={100} autoComplete="name" {...field("name")} />
+        <Input className={input} required maxLength={100} autoComplete="name" {...field("name")} />
       </label>
       <label className="block">
         {label(t("booking.email"), true)}
-        <Input required type="email" maxLength={254} autoComplete="email" {...field("email")} />
+        <Input className={input} required type="email" maxLength={254} autoComplete="email" {...field("email")} />
       </label>
+      </div>
       {/* Step 77: the company goes to Salesforce as the lead's company. */}
       {(type.askCompany ?? "off") !== "off" && (
         <label className="block">
           {label(t("booking.company"), type.askCompany === "required")}
-          <Input required={type.askCompany === "required"} maxLength={80} autoComplete="organization" {...field("company")} />
+          <Input className={input} required={type.askCompany === "required"} maxLength={80} autoComplete="organization" {...field("company")} />
         </label>
       )}
       {type.askPhone !== "off" && (
         <label className="block">
           {label(t("booking.phone"), type.askPhone === "required")}
-          <Input required={type.askPhone === "required"} type="tel" maxLength={40} autoComplete="tel" {...field("phone")} />
-          {type.locationKind === "phone" && <span className="mt-1 block text-xs text-muted-foreground">{t("booking.phone_hint")}</span>}
+          <Input className={input} required={type.askPhone === "required"} type="tel" maxLength={40} autoComplete="tel" {...field("phone")} />
+          {type.locationKind === "phone" && <span className="mt-1 block text-sm text-muted-foreground">{t("booking.phone_hint")}</span>}
         </label>
       )}
       {type.askMessage !== "off" && (
@@ -498,7 +592,7 @@ function GuestFields({ t, type, draft, setDraft }: { t: T; type: PublicType; dra
             required={type.askMessage === "required"}
             maxLength={2000}
             rows={3}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className={textarea}
             {...field("message")}
           />
         </label>
@@ -524,9 +618,6 @@ const guestOf = (d: GuestDraft) => ({
   // Step 77: the booking page's address with its utm_* parameters (the lead's source).
   page: window.location.href,
 });
-
-const primaryButton = "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
-const plainButton = "inline-flex items-center justify-center gap-2 rounded-md border border-border px-4 py-2 text-sm hover:bg-muted disabled:opacity-50";
 
 /**
  * Step 58: keeps the tab title of a booking page ("Demo – Eugen · Acme", as in the
@@ -595,6 +686,17 @@ function TypePage({ t, lang, user, typeSlug, details, guest, onMeta }: { t: T; l
     if (guest) setDraft((d) => ({ ...d, name: d.name || guest.name, email: d.email || guest.email }));
   }, [guest]);
 
+  // On a phone the next step starts above the button just pressed: show its beginning.
+  // Not inside a website's frame, whose page would scroll too.
+  const section = useRef<HTMLElement>(null);
+  const shown = useRef(step.kind);
+  useEffect(() => {
+    if (shown.current === step.kind) return;
+    shown.current = step.kind;
+    const box = section.current;
+    if (box && window.parent === window && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: "start" });
+  }, [step.kind]);
+
   const load = useCallback((from: Date, to: Date) => booking.slots(user, typeSlug, from, to).then((r) => r.slots), [user, typeSlug]);
 
   if (missing) return <Message title={t("booking.not_found_title")}>{t("booking.not_found_text")}</Message>;
@@ -640,89 +742,38 @@ function TypePage({ t, lang, user, typeSlug, details, guest, onMeta }: { t: T; l
     }
   };
 
-  if (step.kind === "done") {
-    return (
-      <Message title={t("booking.done_title")} icon={<CheckCircle className="h-12 w-12 text-green-600" />}>
-        <p className="text-base text-foreground">
-          {type.title} – {person.name}
-        </p>
-        <p className="text-base font-medium text-foreground">{f.range(step.start, step.end)}</p>
-        <PlaceLine t={t} kind={type.locationKind} value={type.location} />
-        <p>{t("booking.done_mail", { email: draft.email.trim() })}</p>
-        <div className="flex flex-wrap justify-center gap-2 pt-2">
-          {step.ics && (
-            <button type="button" className={primaryButton} onClick={() => downloadIcs(step.ics, `${type.slug}.ics`)}>
-              <Calendar className="h-4 w-4" />
-              {t("booking.add_to_calendar")}
-            </button>
-          )}
-          {step.manageUrl && (
-            <a className={plainButton} href={step.manageUrl}>
-              {t("booking.manage_link")}
-            </a>
-          )}
-        </div>
-      </Message>
-    );
-  }
-  if (step.kind === "requested") {
-    return (
-      <Message title={t("booking.requested_title")} icon={<CheckCircle className="h-12 w-12 text-green-600" />}>
-        <p>{t("booking.requested_text", { name: person.name })}</p>
-        <ul className="space-y-1 text-foreground">
-          {step.proposals.map((p) => (
-            <li key={p}>{f.range(p, end(p))}</li>
-          ))}
-        </ul>
-      </Message>
-    );
-  }
-
   const minDate = localDate(new Date(), timeZone);
   const maxDate = localDate(new Date(Date.now() + type.horizonDays * 86_400_000), timeZone);
 
   return (
-    <div className={details ? "grid md:grid-cols-[280px_minmax(0,1fr)]" : ""}>
+    <div className={details ? "grid @3xl:grid-cols-[17.5rem_minmax(0,1fr)] @5xl:grid-cols-[19rem_minmax(0,1fr)]" : ""}>
       {/* details=0 (embedded): one line with the title instead of the column. */}
       {!details && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-6 py-3 text-sm">
-          {step.kind !== "pick" && (
-            <button type="button" onClick={() => (setStep({ kind: "pick" }), setError(null))} className="inline-flex items-center gap-1 text-primary hover:underline">
-              <ArrowLeft className="h-4 w-4" />
-              {t("booking.back")}
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-3 text-base @3xl:px-8">
           <span className="font-semibold">{type.title}</span>
           <span className="text-muted-foreground">{t("booking.minutes", { n: type.durationMinutes })}</span>
-          {step.kind === "form" && <span className="font-medium">{f.range(step.start, end(step.start))}</span>}
         </div>
       )}
       {details && (
-        <aside className="space-y-3 border-b border-border p-6 md:border-b-0 md:border-r">
-          {step.kind !== "pick" && (
-            <button type="button" onClick={() => (setStep({ kind: "pick" }), setError(null))} className="mb-2 inline-flex items-center gap-1 text-sm text-primary hover:underline">
-              <ArrowLeft className="h-4 w-4" />
-              {t("booking.back")}
-            </button>
-          )}
-          <Avatar person={person} />
-          <p className="text-sm text-muted-foreground">{person.name}</p>
-          <h1 className="text-xl font-semibold">{type.title}</h1>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="h-4 w-4" />
-            {t("booking.minutes", { n: type.durationMinutes })}
-          </p>
-          <PlaceLine t={t} kind={type.locationKind} value={type.location} />
-          {step.kind === "form" && (
-            <p className="flex items-start gap-2 text-sm font-medium">
-              <Calendar className="mt-0.5 h-4 w-4 shrink-0" />
-              {f.range(step.start, end(step.start))}
+        <aside className="bg-primary/5 p-5 dark:bg-muted/40 @3xl:p-8">
+          <div className="flex items-center gap-4 @3xl:flex-col @3xl:items-start @3xl:gap-5">
+            <Avatar person={person} />
+            <div className="min-w-0">
+              <p className="text-base text-muted-foreground">{person.name}</p>
+              <h1 className="mt-0.5 text-[1.65rem] font-bold leading-tight tracking-tight [overflow-wrap:anywhere] @3xl:text-3xl">{type.title}</h1>
+            </div>
+          </div>
+          {type.description && <p className="mt-4 whitespace-pre-wrap text-base [overflow-wrap:anywhere]">{type.description}</p>}
+          <div className="mt-4 space-y-2.5">
+            <p className="flex items-center gap-2.5 text-[0.9375rem] text-muted-foreground">
+              <Clock className="h-4 w-4 shrink-0" />
+              {t("booking.minutes", { n: type.durationMinutes })}
             </p>
-          )}
-          {type.description && <p className="whitespace-pre-wrap pt-2 text-sm">{type.description}</p>}
+            <PlaceLine t={t} kind={type.locationKind} value={type.location} />
+          </div>
         </aside>
       )}
-      <section className="p-6">
+      <section ref={section} className="min-w-0 px-4 py-6 @3xl:p-8">
         {error && (
           <div className="mb-4">
             <Notice kind="error">{error}</Notice>
@@ -730,7 +781,7 @@ function TypePage({ t, lang, user, typeSlug, details, guest, onMeta }: { t: T; l
         )}
         {step.kind === "pick" && (
           <>
-            <h2 className="mb-4 text-lg font-semibold">{t("booking.pick_title")}</h2>
+            <h2 className={`mb-3 ${heading}`}>{t("booking.pick_title")}</h2>
             {type.hasHours ? (
               <SlotPicker
                 t={t}
@@ -744,34 +795,40 @@ function TypePage({ t, lang, user, typeSlug, details, guest, onMeta }: { t: T; l
                 reloadKey={reload}
               />
             ) : type.allowRequests ? (
-              <div className="space-y-3 text-sm text-muted-foreground">
+              <div className="space-y-4 text-base text-muted-foreground">
                 <p>{t("booking.no_hours")}</p>
                 <button type="button" className={primaryButton} onClick={() => setStep({ kind: "request" })}>
                   {t("booking.ask_time")}
                 </button>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">{t("booking.no_times_month")}</p>
+              <p className="text-base text-muted-foreground">{t("booking.no_times_month")}</p>
             )}
           </>
         )}
         {step.kind === "form" && (
-          <form onSubmit={submitBooking} className="relative max-w-md space-y-4">
-            <h2 className="text-lg font-semibold">{t("booking.details_title")}</h2>
+          <form onSubmit={submitBooking} className="relative max-w-2xl space-y-5">
+            <h2 className={heading}>{t("booking.details_title")}</h2>
+            <TimeBlock hours={f.hours(step.start, end(step.start))} day={f.dayTitle(step.start)}>
+              <button type="button" className={linkButton} onClick={() => (setStep({ kind: "pick" }), setError(null))}>
+                {t("booking.change_time")}
+              </button>
+            </TimeBlock>
             <GuestFields t={t} type={type} draft={draft} setDraft={setDraft} />
-            <button type="submit" disabled={busy} className={primaryButton}>
+            <button type="submit" disabled={busy} className={`${primaryButton} w-full sm:w-auto`}>
               {busy ? t("booking.booking") : t("booking.book")}
             </button>
           </form>
         )}
         {step.kind === "request" && (
-          <form onSubmit={submitRequest} className="relative max-w-md space-y-4">
-            <h2 className="text-lg font-semibold">{t("booking.request_title")}</h2>
-            <p className="text-sm text-muted-foreground">{t("booking.request_text", { name: person.name })}</p>
+          <form onSubmit={submitRequest} className="relative max-w-2xl space-y-5">
+            <h2 className={heading}>{t("booking.request_title")}</h2>
+            <p className="text-base text-muted-foreground">{t("booking.request_text", { name: person.name })}</p>
             <div className="space-y-2">
               {proposals.map((p, i) => (
                 <div key={i} className="flex gap-2">
                   <Input
+                    className={input}
                     type="date"
                     aria-label={t("booking.proposal_date", { n: i + 1 })}
                     min={minDate}
@@ -781,6 +838,7 @@ function TypePage({ t, lang, user, typeSlug, details, guest, onMeta }: { t: T; l
                     onChange={(e) => setProposals(proposals.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))}
                   />
                   <Input
+                    className={input}
                     type="time"
                     step={900}
                     aria-label={t("booking.proposal_time", { n: i + 1 })}
@@ -791,17 +849,52 @@ function TypePage({ t, lang, user, typeSlug, details, guest, onMeta }: { t: T; l
                 </div>
               ))}
               {proposals.length < 3 && (
-                <button type="button" onClick={() => setProposals([...proposals, { date: "", time: "" }])} className="text-sm font-medium text-primary hover:underline">
+                <button type="button" onClick={() => setProposals([...proposals, { date: "", time: "" }])} className={linkButton}>
                   {t("booking.add_proposal")}
                 </button>
               )}
-              <p className="text-xs text-muted-foreground">{t("booking.times_in", { zone: timeZone.replace(/_/g, " ") })}</p>
+              <p className="text-sm text-muted-foreground">{t("booking.times_in", { zone: timeZone.replace(/_/g, " ") })}</p>
             </div>
             <GuestFields t={t} type={type} draft={draft} setDraft={setDraft} />
-            <button type="submit" disabled={busy} className={primaryButton}>
-              {busy ? t("booking.booking") : t("booking.send_request")}
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button type="submit" disabled={busy} className={primaryButton}>
+                {busy ? t("booking.booking") : t("booking.send_request")}
+              </button>
+              <button type="button" className={plainButton} disabled={busy} onClick={() => (setStep({ kind: "pick" }), setError(null))}>
+                {t("booking.back")}
+              </button>
+            </div>
           </form>
+        )}
+        {step.kind === "done" && (
+          <Finished title={t("booking.done_title")}>
+            <TimeBlock hours={f.hours(step.start, step.end)} day={f.dayTitle(step.start)} zone={timeZone} />
+            {!details && <PlaceLine t={t} kind={type.locationKind} value={type.location} />}
+            <p className="text-base text-muted-foreground [overflow-wrap:anywhere]">{t("booking.done_mail", { email: draft.email.trim() })}</p>
+            <div className="flex flex-wrap gap-3">
+              {step.ics && (
+                <button type="button" className={primaryButton} onClick={() => downloadIcs(step.ics, `${type.slug}.ics`)}>
+                  <Calendar className="h-5 w-5" />
+                  {t("booking.add_to_calendar")}
+                </button>
+              )}
+              {step.manageUrl && (
+                <a className={plainButton} href={step.manageUrl}>
+                  {t("booking.manage_link")}
+                </a>
+              )}
+            </div>
+          </Finished>
+        )}
+        {step.kind === "requested" && (
+          <Finished title={t("booking.requested_title")}>
+            <p className="text-base text-muted-foreground">{t("booking.requested_text", { name: person.name })}</p>
+            <ul className={`space-y-1 rounded-2xl px-5 py-4 text-base font-medium ${tint}`}>
+              {step.proposals.map((p) => (
+                <li key={p}>{f.range(p, end(p))}</li>
+              ))}
+            </ul>
+          </Finished>
         )}
       </section>
     </div>
@@ -827,10 +920,10 @@ function PersonPage({ t, user, onMeta }: { t: T; user: string; onMeta: (m: PageM
   if (!data) return <Message title={t("booking.loading")} />;
   return (
     <div className="p-6 sm:p-8">
-      <div className="mb-6 flex flex-col items-center gap-2 text-center">
-        <Avatar person={data.person} size={72} />
-        <h1 className="text-xl font-semibold">{data.person.name}</h1>
-        <p className="text-sm text-muted-foreground">{t("booking.choose_type")}</p>
+      <div className="mb-7 flex flex-col items-center gap-2 text-center">
+        <Avatar person={data.person} />
+        <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight">{data.person.name}</h1>
+        <p className="text-base text-muted-foreground">{t("booking.choose_type")}</p>
       </div>
       {data.types.length === 0 ? (
         <p className="text-center text-sm text-muted-foreground">{t("booking.no_types")}</p>
@@ -838,8 +931,11 @@ function PersonPage({ t, user, onMeta }: { t: T; user: string; onMeta: (m: PageM
         <ul className="grid gap-3 sm:grid-cols-2">
           {data.types.map((type) => (
             <li key={type.slug}>
-              <a href={`${bookPath(data.person.slug, type.slug)}${typeof window === "undefined" ? "" : window.location.search}`} className="block h-full rounded-lg border border-border p-4 hover:border-primary hover:bg-muted/40" style={type.color ? { borderLeft: `4px solid ${type.color}` } : undefined}>
-                <span className="block font-semibold">{type.title}</span>
+              <a href={`${bookPath(data.person.slug, type.slug)}${typeof window === "undefined" ? "" : window.location.search}`} className={`block h-full rounded-2xl border border-muted-foreground/50 p-5 hover:border-primary hover:bg-muted/40 ${focusRing}`}>
+                <span className="flex items-center gap-2.5 text-lg font-semibold">
+                  {type.color && <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: type.color }} aria-hidden="true" />}
+                  {type.title}
+                </span>
                 <span className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
                   <Clock className="h-4 w-4" />
                   {t("booking.minutes", { n: type.durationMinutes })}
@@ -898,18 +994,17 @@ function ManagePage({ t, lang, token }: { t: T; lang: Lang; token: string }) {
 
   return (
     <div className="p-6 sm:p-8">
-      <p className="text-sm text-muted-foreground">{view.person.name}</p>
-      <h1 className="text-xl font-semibold">{view.title}</h1>
-      <p className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{status}</p>
+      <p className="text-base text-muted-foreground">{view.person.name}</p>
+      <h1 className="mt-0.5 text-3xl font-bold leading-tight tracking-tight">{view.title}</h1>
+      <p className="mt-2 inline-block rounded-full bg-muted px-3 py-1 text-sm font-medium">{status}</p>
       <div className="mt-4 space-y-2">
         {view.start && view.end ? (
-          <p className="flex items-start gap-2 text-sm font-medium">
-            <Calendar className="mt-0.5 h-4 w-4 shrink-0" />
-            {f.range(view.start, view.end)}
-          </p>
+          <div className="max-w-2xl pb-2">
+            <TimeBlock hours={f.hours(view.start, view.end)} day={f.dayTitle(view.start)} zone={timeZone} />
+          </div>
         ) : (
           view.proposals.map((p) => (
-            <p key={p} className="flex items-start gap-2 text-sm">
+            <p key={p} className="flex items-start gap-2.5 text-base">
               <Calendar className="mt-0.5 h-4 w-4 shrink-0" />
               {f.range(p, meetingEnd(p))}
             </p>
@@ -917,7 +1012,7 @@ function ManagePage({ t, lang, token }: { t: T; lang: Lang; token: string }) {
         )}
         {view.status === "confirmed" && <PlaceLine t={t} kind={view.place.kind} value={view.place.value} booked />}
         {view.status === "confirmed" && view.place.kind === "video" && view.place.value && safeHttpUrl(view.place.value) && (
-          <a href={safeHttpUrl(view.place.value)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline">
+          <a href={safeHttpUrl(view.place.value)} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center ${linkButton}`}>
             {t("booking.join_call")}
           </a>
         )}
@@ -947,7 +1042,7 @@ function ManagePage({ t, lang, token }: { t: T; lang: Lang; token: string }) {
       )}
       {mode === "move" && (
         <div className="mt-6">
-          <h2 className="mb-4 text-lg font-semibold">{t("booking.move_title")}</h2>
+          <h2 className={`mb-3 ${heading}`}>{t("booking.move_title")}</h2>
           <SlotPicker
             t={t}
             lang={lang}
@@ -972,14 +1067,14 @@ function ManagePage({ t, lang, token }: { t: T; lang: Lang; token: string }) {
         >
           {view.status === "confirmed" && (
             <label className="block">
-              <span className="mb-1 block text-sm font-medium">
+              <span className="mb-1.5 block text-[0.9375rem] font-medium">
                 {t("booking.reason")} <span className="font-normal text-muted-foreground">({t("booking.optional")})</span>
               </span>
-              <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+              <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} className={textarea} />
             </label>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={busy} className="inline-flex items-center rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+            <button type="submit" disabled={busy} className={`${buttonBase} bg-destructive font-semibold text-destructive-foreground hover:bg-destructive/90`}>
               {view.status === "requested" ? t("booking.withdraw") : t("booking.cancel_confirm")}
             </button>
             <button type="button" className={plainButton} onClick={() => setMode("view")}>
