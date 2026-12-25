@@ -102,7 +102,7 @@ export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: 
   const [selected, setSelected] = useState<string | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   const [tools, setTools] = useState<string[]>([]);
-  // Step 159: the connectors the company sees, and the descriptions of those the flow's connections use.
+  // Step 160: the connectors the company sees, and the descriptions of those the flow's connections use.
   const [connectors, setConnectors] = useState<FlowConnectorSummary[]>([]);
   const [defs, setDefs] = useState<Record<string, FlowConnectorDef | null>>({});
   const [undo, setUndo] = useState<FlowFile[]>([]);
@@ -239,7 +239,7 @@ export function FlowEditor({ id, onClose, written: firstWritten = null }: { id: 
     [problems],
   );
 
-  // Step 159: "<connector>@<major>" of each connection to a connector.
+  // Step 160: "<connector>@<major>" of each connection to a connector.
   const usedConnectors = useMemo(() => {
     const out: Record<string, string> = {};
     for (const [name, c] of Object.entries(isObj(file?.connections) ? file!.connections : {})) {

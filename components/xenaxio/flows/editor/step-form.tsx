@@ -126,7 +126,7 @@ export interface StepFormProps {
   onMakeStart: () => void;
   /** Opens a subflow (parallel and subprocess steps). */
   onOpenSubflow?: (name: string) => void;
-  /** Step 159: "<connection>.<action>" of the flow's connectors → the action (its input fields). */
+  /** Step 160: "<connection>.<action>" of the flow's connectors → the action (its input fields). */
   connectorCalls?: Record<string, FlowConnectorAction>;
 }
 
@@ -140,7 +140,7 @@ function textOf(v: unknown, locale: string, fallback: string): string {
   return fallback;
 }
 
-/** Step 159: the input of a connector's action, one field per property of its schema (values are expressions). */
+/** Step 160: the input of a connector's action, one field per property of its schema (values are expressions). */
 function ConnectorInput({ id, call, action, value, problems, onChange }: { id: string; call: string; action: FlowConnectorAction; value: unknown; problems: (rest: string) => string[]; onChange: (v: Json | undefined) => void }) {
   const t = useXT();
   const locale = useLocale();

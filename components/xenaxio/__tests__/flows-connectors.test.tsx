@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Step 159: the Connectors tab of Flows (a new connector from an OpenAPI
+// Step 160: the Connectors tab of Flows (a new connector from an OpenAPI
 // description, a test call, the admin's switch) and a flow's connection to a
 // connector (settings, key, "Check connection", OAuth2 sign-in).
 vi.mock("next-intl", () => ({ useLocale: () => "de" }));
@@ -77,7 +77,7 @@ const shopDef: FlowConnectorDef = {
   },
 };
 
-describe("Connectors tab (step 159)", () => {
+describe("Connectors tab (step 160)", () => {
   it("lists the company's connectors and the library, and lets the admin switch one off", async () => {
     flows.connectors.mockResolvedValue({ connectors: [summary(), summary({ connector: "lexware", title: "Lexware Office", source: "library", createdBy: null })] });
     flows.setConnectorOff.mockResolvedValue({ ok: true });
@@ -195,7 +195,7 @@ const conn = (patch: Partial<FlowConnection> = {}): FlowConnection => ({
   ...patch,
 });
 
-describe("a flow's connection to a connector (step 159)", () => {
+describe("a flow's connection to a connector (step 160)", () => {
   it("saves the settings and the key and checks the connection", async () => {
     flows.connector.mockResolvedValue({ source: "company", definition: shopDef, versions: [], origin: null, createdBy: null, mayChange: false });
     flows.setConnection.mockResolvedValue(flowDetail);

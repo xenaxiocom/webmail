@@ -1322,11 +1322,11 @@ export interface FlowConnection {
   auth: "none" | "api_key" | "basic" | "bearer" | "oauth2";
   baseUrl: string | null;
   hasSecret: boolean;
-  /** Step 159: the connection only the draft names (it is set up before the draft is switched on). */
+  /** Step 160: the connection only the draft names (it is set up before the draft is switched on). */
   inDraftOnly?: boolean;
   /** Whether its address (or a connector's settings) is stored. */
   isSet?: boolean;
-  /** Step 159: a connection to a connector — its id, major version and title. */
+  /** Step 160: a connection to a connector — its id, major version and title. */
   connector?: string;
   connectorVersion?: number;
   title?: string;
@@ -1339,7 +1339,7 @@ export interface FlowConnection {
   signedIn?: boolean | null;
   redirectUri?: string | null;
 }
-/** Step 159: the part of JSON Schema connectors use for the input of an action. */
+/** Step 160: the part of JSON Schema connectors use for the input of an action. */
 export interface FlowConnectorSchema {
   type?: "object" | "array" | "string" | "number" | "integer" | "boolean";
   description?: string;
@@ -1361,7 +1361,7 @@ export interface FlowConnectorAction {
   output?: Record<string, string>;
   example?: unknown;
 }
-/** Step 159: a connector file (the open format of Xenacore); it never holds keys. */
+/** Step 160: a connector file (the open format of Xenacore); it never holds keys. */
 export interface FlowConnectorDef {
   $schema?: string;
   connector: string;
@@ -1378,7 +1378,7 @@ export interface FlowConnectorDef {
   actions: Record<string, FlowConnectorAction>;
   [key: string]: unknown;
 }
-/** Step 159: a connector in the list: the library's or the company's own. */
+/** Step 160: a connector in the list: the library's or the company's own. */
 export interface FlowConnectorSummary {
   connector: string;
   version: string;
@@ -1405,7 +1405,7 @@ export interface FlowConnectorDetail {
   /** The maker or the admin may save new versions of a company connector. */
   mayChange: boolean;
 }
-/** Step 159: a draft from an OpenAPI description or written by the AI; nothing is saved yet. */
+/** Step 160: a draft from an OpenAPI description or written by the AI; nothing is saved yet. */
 export interface FlowConnectorDraft {
   connector: Partial<FlowConnectorDef>;
   problems: FlowProblem[];
@@ -1415,7 +1415,7 @@ export interface FlowConnectorDraft {
   summary?: string | null;
   from?: "openapi" | "ai";
 }
-/** Step 159: the answer of a test call or "Check connection". */
+/** Step 160: the answer of a test call or "Check connection". */
 export interface FlowConnectorCall {
   ok: boolean;
   status: number;
@@ -2109,12 +2109,12 @@ export const xenaxio = {
     answerTask: (key: string, option: string, comment?: string) =>
       request<{ ok: true }>("POST", `${FLOW}/tasks/${encodeURIComponent(key)}/answer`, { option, ...(comment ? { comment } : {}) }),
     // Stage E2 (B1): connections to outside APIs; without `secret` the stored key stays.
-    // Step 159: a connection to a connector stores its settings instead of an address.
+    // Step 160: a connection to a connector stores its settings instead of an address.
     setConnection: (id: string, name: string, body: { baseUrl?: string; settings?: Record<string, string>; secret?: Record<string, string> }) =>
       request<FlowDetail>("PUT", `${FLOW}/${encodeURIComponent(id)}/connections/${encodeURIComponent(name)}`, body),
     checkConnection: (id: string, name: string) => request<FlowConnectorCall>("POST", `${FLOW}/${encodeURIComponent(id)}/connections/${encodeURIComponent(name)}/check`, {}),
     signIn: (id: string, name: string) => request<{ url: string; redirectUri: string }>("POST", `${FLOW}/${encodeURIComponent(id)}/connections/${encodeURIComponent(name)}/oauth`, {}),
-    // Step 159: connectors of the library and the company.
+    // Step 160: connectors of the library and the company.
     connectors: (language?: string) => request<{ connectors: FlowConnectorSummary[] }>("GET", `${FLOW}/connectors${language ? `?language=${encodeURIComponent(language)}` : ""}`),
     connector: (connector: string, version?: string) =>
       request<FlowConnectorDetail>("GET", `${FLOW}/connectors/${encodeURIComponent(connector)}${version ? `?version=${encodeURIComponent(version)}` : ""}`),
