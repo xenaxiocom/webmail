@@ -5227,7 +5227,8 @@
     "connector_read": "reads, runs at once",
     "connector_write": "changes data, confirmed before it is sent",
     "connector_no_input": "This action needs no input.",
-    "connector_extra": "Not in the action (remove them in the JSON): {names}"
+    "connector_extra": "Not in the action (remove them in the JSON): {names}",
+    "connector_insert_fields": "Insert fields"
   },
   "chatapps": {
     "title": "Apps (Slack-compatible)",

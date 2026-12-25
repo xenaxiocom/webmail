@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "next-intl";
-import type { FlowConnectorAction } from "@/lib/xenaxio/api";
+import type { FlowConnectorAction, FlowConnectorSchema } from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { ACTIONS, actionOf, changeAction, isObj, setKey, STEP_ID, type ActionName, type Json, type Step } from "./model";
 import { inputCls, ListInput, MapInput, Row, TextInput, TextsInput, type ListKind } from "./inputs";
@@ -140,6 +140,26 @@ function textOf(v: unknown, locale: string, fallback: string): string {
   return fallback;
 }
 
+/**
+ * Step 163: a start for a field that is an object or a list of objects — the
+ * fields the schema needs, each "…" to be replaced by an expression
+ * ({ contactId: … }). The flow's check names every "…" left until it is.
+ */
+export function inputSkeleton(schema: FlowConnectorSchema | undefined, depth = 0): string | undefined {
+  if (!schema || depth > 3) return undefined;
+  const type = schema.type ?? (schema.properties ? "object" : undefined);
+  if (type === "array") {
+    const item = inputSkeleton(schema.items, depth + 1);
+    return item ? `[ ${item} ]` : undefined;
+  }
+  if (type !== "object" || !schema.properties) return undefined;
+  const names = Object.keys(schema.properties);
+  const wanted = (schema.required ?? []).filter((n) => names.includes(n));
+  const shown = wanted.length ? wanted : names.slice(0, 1);
+  if (!shown.length) return undefined;
+  return `{ ${shown.map((n) => `${/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(n) ? n : JSON.stringify(n)}: ${inputSkeleton(schema.properties![n], depth + 1) ?? "…"}`).join(", ")} }`;
+}
+
 /** Step 160: the input of a connector's action, one field per property of its schema (values are expressions). */
 function ConnectorInput({ id, call, action, value, problems, onChange }: { id: string; call: string; action: FlowConnectorAction; value: unknown; problems: (rest: string) => string[]; onChange: (v: Json | undefined) => void }) {
   const t = useXT();
@@ -160,6 +180,7 @@ function ConnectorInput({ id, call, action, value, problems, onChange }: { id: s
       {Object.entries(props).map(([name, p]) => {
         const fid = `${id}-in-${name}`;
         const hint = [p.description, p.enum ? p.enum.join(" | ") : undefined, p.type].filter(Boolean).join(" · ");
+        const skeleton = inputSkeleton(p);
         return (
           <Row key={name} label={name + (required.has(name) ? " *" : "")} hint={hint} htmlFor={fid} problems={problems(`tool.input.${name}`)}>
             <TextInput
@@ -167,11 +188,17 @@ function ConnectorInput({ id, call, action, value, problems, onChange }: { id: s
               value={input[name]}
               list="expr"
               mono
+              placeholder={skeleton}
               onChange={(v) => {
                 const next = setKey(input, name, v || undefined);
                 onChange(Object.keys(next).length ? next : undefined);
               }}
             />
+            {skeleton && (input[name] === undefined || input[name] === "") && (
+              <button type="button" className="mt-1 text-xs text-primary hover:underline" onClick={() => onChange(setKey(input, name, skeleton))}>
+                {t("flow_editor.connector_insert_fields")}
+              </button>
+            )}
           </Row>
         );
       })}
