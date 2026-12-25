@@ -1130,7 +1130,7 @@ const parseSection = (raw: Record<string, unknown>): { tab: SectionTab } => ({ t
 /** The section inside the app shell (exported for tests). */
 export function FlowsSection() {
   const t = useXT();
-  // Step 159: Flows and Connectors; the open tab is kept with the person's settings (rule 10).
+  // Step 160: Flows and Connectors; the open tab is kept with the person's settings (rule 10).
   const [view, setView] = useViewPrefs("flows.section", parseSection);
   const [all, setAll] = useState(false);
   const [data, setData] = useState<FlowsOverview | null>(null);
@@ -1168,7 +1168,7 @@ export function FlowsSection() {
     // The links of the assistant's tools open the Connectors tab (?tab=connectors&connector=<id>).
     if (!id && q.get("tab") === "connectors") setView({ tab: "connectors" });
     if (id && !q.get("tab")) setView({ tab: "flows" });
-    // Step 159: back from an OAuth2 sign-in at a service.
+    // Step 160: back from an OAuth2 sign-in at a service.
     if (q.get("signed_in") === "1") setMsg({ kind: "success", text: t("flows.conn_signed_in") });
     else if (id && q.get("error")) setMsg({ kind: "error", text: t(`errors.${q.get("error")}`) });
     if (q.has("signed_in") || q.has("error")) {

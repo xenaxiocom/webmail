@@ -1,6 +1,6 @@
 "use client";
 
-// xenaxio step 159: the Connectors tab of Flows. A connector describes someone
+// xenaxio step 160: the Connectors tab of Flows. A connector describes someone
 // else's API (Lexware Office, a shop, a CRM) as data: its address, how to sign
 // in and its actions. The library's connectors come with Xenaxio; any employee
 // makes the company's own from an OpenAPI description, with the company's AI

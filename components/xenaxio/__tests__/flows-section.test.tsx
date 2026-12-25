@@ -29,7 +29,7 @@ const flows = vi.hoisted(() => ({
   templateFileUrl: vi.fn((id: string, version?: number) => `/api/flows/${id}/file${version ? `?version=${version}` : ""}`),
   draft: vi.fn(),
   saveDraft: vi.fn(),
-  // Step 159.
+  // Step 160.
   connectors: vi.fn(async () => ({ connectors: [] })),
   connector: vi.fn(),
 }));
@@ -290,7 +290,7 @@ describe("Flows section (step F1.1)", () => {
   });
 });
 
-describe("Connectors tab of the section (step 159)", () => {
+describe("Connectors tab of the section (step 160)", () => {
   it("switches to Connectors, keeps the tab with the person's settings and opens it from the tools' link", async () => {
     const { useSettingsStore } = await import("@/stores/settings-store");
     useSettingsStore.setState({ xenaxioViews: {} });

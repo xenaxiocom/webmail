@@ -484,7 +484,7 @@ export function ConnectionsSection({ file, onChange, languages, problems, connec
         render={(name, v, set) => {
           const d = isObj(v) ? v : {};
           const cid = (part: string) => `flow-connection-${name}-${part}`;
-          // Step 159: a connection to a connector names the connector and its major version; the connector knows hosts and sign-in.
+          // Step 160: a connection to a connector names the connector and its major version; the connector knows hosts and sign-in.
           const isConnector = typeof d.connector === "string";
           const texts = { ...(d.label !== undefined ? { label: d.label } : {}), ...(d.note !== undefined ? { note: d.note } : {}) };
           const kindSelect = (

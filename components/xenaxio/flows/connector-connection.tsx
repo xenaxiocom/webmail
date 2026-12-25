@@ -1,6 +1,6 @@
 "use client";
 
-// xenaxio step 159: a connection of a flow to a connector. The connector knows
+// xenaxio step 160: a connection of a flow to a connector. The connector knows
 // the address, the hosts and how to sign in; the flow's owner fills in the
 // settings (an account in the address, say) and the key, or signs in with
 // OAuth2. The key is written here and never shown again; "Check connection"

@@ -14,7 +14,7 @@ const flows = vi.hoisted(() => ({
   testAnswer: vi.fn(),
   testForward: vi.fn(),
   describe: vi.fn(),
-  // Step 159.
+  // Step 160.
   connectors: vi.fn(async () => ({ connectors: [] })),
   connector: vi.fn(),
 }));
@@ -286,7 +286,7 @@ describe("change in words (stage E4, part D)", () => {
   });
 });
 
-describe("connectors in the editor (step 159)", () => {
+describe("connectors in the editor (step 160)", () => {
   const shopDef = {
     connector: "shop",
     version: "1.2.0",
