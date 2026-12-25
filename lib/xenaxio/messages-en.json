@@ -569,6 +569,8 @@
     "catchall_group_shared": "Shared mailboxes",
     "catchall_spam": "This usually brings more spam: spammers often try made-up addresses.",
     "catchall_auto_off": "If the mailbox is disabled or deleted, the setting turns itself off.",
+    "catchall_send": "Programs may send from any address of the domain",
+    "catchall_send_hint": "With an API key of this mailbox, a program can send from every address on {domain} that has no mailbox of its own. Anyone who can sign in to this mailbox could write from other addresses on {domain} too, so use a separate mailbox for this.",
     "list_title": "Your domains",
     "count": "{count} of {limit} domains",
     "mailboxes": "Mailboxes: {count}",

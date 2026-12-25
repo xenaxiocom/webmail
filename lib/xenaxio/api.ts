@@ -307,6 +307,8 @@ export interface CatchAll {
   sharedMailboxId?: string;
   email: string;
   displayName: string;
+  /** Step 161: API keys of this mailbox may send from any address of the domain without a mailbox. */
+  sendAs?: boolean;
 }
 
 /** Step 37: whom to send mail to unknown addresses to; `null` turns it off. */
@@ -1967,8 +1969,8 @@ export const xenaxio = {
   domain: (id?: string) => request<DomainInfo>("GET", domainPath(id)),
   checkDomain: (id?: string) => request<{ domain: DomainInfo["domain"]; report: DnsReport }>("POST", `${domainPath(id)}/check`, {}),
   catchAll: (id?: string) => request<{ catchAll: CatchAll | null }>("GET", `${domainPath(id)}/catch-all`),
-  setCatchAll: (target: CatchAllTarget, id?: string) =>
-    request<{ catchAll: CatchAll | null }>("PUT", `${domainPath(id)}/catch-all`, target ?? { userId: null }),
+  setCatchAll: (target: CatchAllTarget, id?: string, sendAs?: boolean) =>
+    request<{ catchAll: CatchAll | null }>("PUT", `${domainPath(id)}/catch-all`, { ...(target ?? { userId: null }), ...(sendAs === undefined ? {} : { sendAs }) }),
   users: () => request<{ users: WorkspaceUser[]; limits: { maxMailboxes: number; mailboxQuotaBytes: number } }>("GET", "/api/admin/users"),
   createUser: (input: { localPart: string; displayName: string; password: string; domainId?: string }) =>
     request<WorkspaceUser>("POST", "/api/admin/users", input),

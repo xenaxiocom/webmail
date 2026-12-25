@@ -4,6 +4,7 @@
 // do not exist on a domain of the company (catch-all), with a checkbox.
 // Step 28: one setting per domain; any mailbox of the company can receive.
 // Step 37: shared mailboxes (info@) too, in their own group of the list.
+// Step 161: programs with an API key of that mailbox may send from any free address of the domain.
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "@/components/xenaxio/ui";
 import { type CatchAll, type CatchAllTarget, type SharedMailbox, type WorkspaceUser, errorKey, xenaxio } from "@/lib/xenaxio/api";
@@ -45,11 +46,11 @@ export function CatchAllSettings({ domain, domainId }: { domain: string; domainI
   }, [t, domainId]);
 
   const save = useCallback(
-    async (value: string | null) => {
+    async (value: string | null, sendAs?: boolean) => {
       setBusy(true);
       setError(null);
       try {
-        setCurrent((await xenaxio.setCatchAll(value ? targetOf(value) : null, domainId)).catchAll);
+        setCurrent((await xenaxio.setCatchAll(value ? targetOf(value) : null, domainId, sendAs)).catchAll);
       } catch (err) {
         setError(t(errorKey(err)));
       } finally {
@@ -113,6 +114,21 @@ export function CatchAllSettings({ domain, domainId }: { domain: string; domainI
           )}
         </select>
       </div>
+      {on && (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={current.sendAs === true}
+            disabled={busy}
+            onChange={(e) => void save(optionOf(current), e.target.checked)}
+          />
+          <span>
+            <span className="font-medium">{t("domain.catchall_send")}</span>
+            <span className="block text-xs text-muted-foreground">{t("domain.catchall_send_hint", { domain })}</span>
+          </span>
+        </label>
+      )}
       {on && <Notice kind="info">{t("domain.catchall_spam")} {t("domain.catchall_auto_off")}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
     </section>
