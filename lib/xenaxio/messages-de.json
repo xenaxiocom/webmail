@@ -2963,7 +2963,7 @@
     "embed_dark": "dunkel",
     "embed_transparent": "Transparenter Hintergrund",
     "embed_no_details": "Ohne Beschreibung",
-    "embed_color_hint": "Eigene Akzentfarbe: an die Adresse &color=RRGGBB anhängen, z. B. &color=0f766e.",
+    "embed_color_hint": "Eigene Akzentfarbe: an die Adresse &color=RRGGBB anhängen, z. B. &color=0f766e. Feste Sprache: &lang=de anhängen (de, en, ru, uk), sonst entscheidet der Browser des Besuchers.",
     "meeting_hint": "Jeder gebuchte Termin bekommt einen eigenen Videolink auf Ihrem Xenaxio-Server; der Gast bekommt ihn mit der Bestätigung und wartet im Warteraum, bis Sie ihn zulassen."
   },
   "booking_admin": {

@@ -2963,7 +2963,7 @@
     "embed_dark": "dark",
     "embed_transparent": "Transparent background",
     "embed_no_details": "Without description",
-    "embed_color_hint": "Own accent colour: add &color=RRGGBB to the address, e.g. &color=0f766e.",
+    "embed_color_hint": "Own accent colour: add &color=RRGGBB to the address, e.g. &color=0f766e. Fixed language: add &lang=en (de, en, ru, uk); otherwise the visitor's browser decides.",
     "meeting_hint": "Every booking gets its own video link on your Xenaxio server; the guest gets it with the confirmation and waits in the lobby until you admit them."
   },
   "booking_admin": {
