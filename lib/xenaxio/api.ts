@@ -721,6 +721,8 @@ export interface EmailApiOverview {
 export interface EmailApiUsage {
   today: number;
   dailyLimit: number;
+  /** Platform step 162: campaigns are counted on their own (missing: an older platform). */
+  campaigns?: { today: number; dailyLimit: number };
   days: { day: string; count: number; failed: number }[];
 }
 

@@ -12,6 +12,7 @@ describe("Usage (step 154, part E)", () => {
     mocks.emailApiUsage.mockResolvedValue({
       today: 950,
       dailyLimit: 1000,
+      campaigns: { today: 30, dailyLimit: 500 },
       days: [
         { day: "2026-12-03", count: 40, failed: 0 },
         { day: "2026-12-04", count: 950, failed: 3 },
@@ -21,6 +22,7 @@ describe("Usage (step 154, part E)", () => {
     const today = await screen.findByTestId("usage-today");
     expect(today.textContent).toContain("Heute 950 von 1000 Nachrichten");
     expect(today.querySelector(".bg-destructive")).toBeTruthy();
+    expect(screen.getByTestId("usage-campaigns").textContent).toContain("Kampagnen heute: 30 von 500");
     expect(screen.getByText("Letzte 30 Tage: 990 Nachrichten")).toBeTruthy();
     const rows = screen.getByTestId("usage-days").querySelectorAll("li");
     expect(rows[0]!.textContent).toContain("950");
