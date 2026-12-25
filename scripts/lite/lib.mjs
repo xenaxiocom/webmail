@@ -802,6 +802,15 @@ export function parentOriginOf(value) {
   }
 }
 
+/**
+ * Pages other websites may show in a frame: the public booking pages
+ * (/book/...), which companies embed in their own site. `path` is relative to
+ * out/, with forward slashes. Everything else keeps the frame refusal.
+ */
+export function mayBeFramed(path) {
+  return /^[^/]+\/book\/index\.html$/.test(path);
+}
+
 /** `html` with the frame refusal as its first script: right after <meta charset>, else at the top of <head>. */
 export function withFrameGuard(html, options = {}) {
   const script = `<script ${FRAME_GUARD_ATTRIBUTE}="">${buildFrameGuardScript(options)}</script>`;
@@ -1165,7 +1174,8 @@ OpenID provider are sent there, and setting the Application's
 - Every page carries a \`<meta>\` Content-Security-Policy that runs only its
   own inline scripts (by hash) and scripts from its own origin, so the
   \`'unsafe-inline'\` in the header policy changes nothing where both apply.
-  Each page also refuses to run inside another site's frame. Email HTML is
+  Each page but the public booking page (\`/book/\`, made to be embedded) also
+  refuses to run inside another site's frame. Email HTML is
   still rendered sanitised in a sandboxed frame, exactly as in the full build.
 - A \`<meta>\` can't carry the rest of \`_headers\`. Hosts that send no headers
   of their own, such as GitHub Pages or a plain S3 bucket, go without

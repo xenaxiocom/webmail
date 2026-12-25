@@ -10,7 +10,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
-  LITE_PENDING_PATH_KEY, STALWART_BOOT_FILE, STALWART_EXCLUDED_FILES, STALWART_MAX_BUNDLE_BYTES, STALWART_SAFE_BUNDLE_BYTES, STALWART_SCRIPT_DIR, STALWART_ZIP_NAME,
+  FRAME_GUARD_ATTRIBUTE, LITE_PENDING_PATH_KEY, STALWART_BOOT_FILE, STALWART_EXCLUDED_FILES, STALWART_MAX_BUNDLE_BYTES, STALWART_SAFE_BUNDLE_BYTES, STALWART_SCRIPT_DIR, STALWART_ZIP_NAME,
   collectApiStrings, collectZipEntries, discoverBuiltLocales, flightTextRowsWithNeedles, frameGuardProblems, inlineScriptHashes, isMainModule, listZipEntries, parseLiteTarget, resolveRepoRoot, stalwartEntryProblems, stalwartShellProblems, stalwartZipEntryProblems, unexpectedApiStrings, unexpectedEngineFiles,
 } from "./lib.mjs";
 
@@ -78,6 +78,11 @@ export function verifyExport({ root = repoRoot, target, safeBundleBytes = STALWA
         }
         // A <meta> can't carry frame-ancestors: the page refuses foreign frames itself.
         for (const p of frameGuardProblems(html)) problems.push(`out/${locale}/${surface}/index.html ${p}; run postbuild`);
+      }
+      // The booking page is shown inside other companies' websites (mayBeFramed).
+      const book = join(outDir, locale, "book", "index.html");
+      if (existsSync(book) && readFileSync(book, "utf8").includes(FRAME_GUARD_ATTRIBUTE)) {
+        problems.push(`out/${locale}/book/index.html refuses to load inside another website, where companies embed it`);
       }
     }
   }

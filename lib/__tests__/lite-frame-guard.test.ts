@@ -14,6 +14,7 @@ import {
   buildStalwartEntry,
   frameGuardProblems,
   isForeignFrame,
+  mayBeFramed,
   parentOriginOf,
 } from '../../scripts/lite/lib.mjs';
 import { runPostbuild } from '../../scripts/lite/postbuild.mjs';
@@ -76,6 +77,37 @@ describe('the pages of a static Lite export', () => {
       expect(verifyExport({ root }).problems.join('\n')).toMatch(/out\/en\/mail\/index\.html does not start with the frame refusal script/);
     } finally {
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('leave the refusal out of the booking page only, which companies embed in their website', () => {
+    const root = mkdtempSync(join(tmpdir(), 'bulwark-lite-frame-'));
+    try {
+      const out = join(root, 'out');
+      for (const surface of ['mail', 'book', 'meet']) {
+        mkdirSync(join(out, 'en', surface), { recursive: true });
+        writeFileSync(join(out, 'en', surface, 'index.html'), SHELL);
+      }
+      runPostbuild({ root, env: {} as unknown as NodeJS.ProcessEnv, log: () => {} });
+
+      const read = (surface: string) => readFileSync(join(out, 'en', surface, 'index.html'), 'utf8');
+      expect(read('book')).not.toContain(FRAME_GUARD_ATTRIBUTE);
+      // Its scripts stay pinned like on every other page.
+      expect(read('book')).toContain('<meta http-equiv="Content-Security-Policy"');
+      expect(frameGuardProblems(read('mail'))).toEqual([]);
+      expect(frameGuardProblems(read('meet'))).toEqual([]);
+
+      const refusal = /out\/en\/book\/index\.html refuses to load inside another website/;
+      expect(verifyExport({ root }).problems.join('\n')).not.toMatch(refusal);
+      writeFileSync(join(out, 'en', 'book', 'index.html'), read('mail'));
+      expect(verifyExport({ root }).problems.join('\n')).toMatch(refusal);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+
+    expect(mayBeFramed('de/book/index.html')).toBe(true);
+    for (const path of ['index.html', '404.html', 'book/index.html', 'de/index.html', 'de/mail/index.html', 'de/mail/book/index.html']) {
+      expect(mayBeFramed(path), path).toBe(false);
     }
   });
 
