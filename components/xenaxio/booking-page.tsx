@@ -100,7 +100,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 const buttonBase = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-base disabled:opacity-50 ${focusRing}`;
 const primaryButton = `${buttonBase} bg-primary font-semibold text-primary-foreground hover:bg-primary/90`;
 const plainButton = `${buttonBase} border border-muted-foreground/70 font-medium hover:bg-muted`;
-const linkButton = `min-h-11 rounded text-left text-[15px] font-medium underline decoration-primary decoration-2 underline-offset-4 hover:decoration-4 ${focusRing}`;
+const linkButton = `min-h-11 rounded text-left text-[0.9375rem] font-medium underline decoration-primary decoration-2 underline-offset-4 hover:decoration-4 ${focusRing}`;
 const input = "h-12 rounded-xl border-muted-foreground/70 px-3.5 text-base";
 const textarea = `block w-full rounded-xl border border-muted-foreground/70 bg-background px-3.5 py-3 text-base ${focusRing}`;
 const heading = "text-2xl font-semibold leading-tight tracking-tight";
@@ -266,7 +266,7 @@ function PlaceLine({ t, kind, value, booked = false }: { t: T; kind: PublicType[
   // Step 78: a booked Xenaxio Meeting shows its own link.
   if (kind === "meeting" && booked && /^https:\/\/\S+\/meet\/[a-z0-9]{10,32}$/.test(value)) {
     return (
-      <p className="flex items-start gap-2.5 text-[15px] text-muted-foreground">
+      <p className="flex items-start gap-2.5 text-[0.9375rem] text-muted-foreground">
         <span className="mt-0.5 shrink-0">{icon}</span>
         <a href={value} target="_blank" rel="noopener" className="text-foreground underline decoration-primary decoration-2 underline-offset-4">
           {t("booking.place.meeting_booked")}
@@ -277,7 +277,7 @@ function PlaceLine({ t, kind, value, booked = false }: { t: T; kind: PublicType[
   // A booked video meeting shows its link instead of "you get the link with the confirmation".
   const text = kind === "address" && value ? value : booked && kind === "video" ? t("booking.place.video_booked") : t(`booking.place.${kind}`);
   return (
-    <p className="flex items-start gap-2.5 text-[15px] text-muted-foreground">
+    <p className="flex items-start gap-2.5 text-[0.9375rem] text-muted-foreground">
       <span className="mt-0.5 shrink-0">{icon}</span>
       <span>{text}</span>
     </p>
@@ -475,7 +475,7 @@ function SlotPicker({
                   onClick={() => setDay(d)}
                   aria-pressed={selected}
                   aria-label={`${f.day(noon(d))}${free ? "" : ` – ${t("booking.no_times_short")}`}`}
-                  className={`flex aspect-square w-full min-w-0 flex-col items-center justify-center rounded-xl text-[17px] leading-tight transition-colors ${focusRing} ${
+                  className={`flex aspect-square w-full min-w-0 flex-col items-center justify-center rounded-xl text-[1.0625rem] leading-tight transition-colors ${focusRing} ${
                     selected ? "bg-primary font-semibold text-primary-foreground ring-1 ring-inset ring-foreground/50" : free ? `${tint} font-semibold hover:ring-2 hover:ring-inset hover:ring-primary` : "text-muted-foreground"
                   }`}
                 >
@@ -488,7 +488,7 @@ function SlotPicker({
           <label className="mt-4 flex items-center gap-2.5 text-muted-foreground">
             <Globe className="h-[18px] w-[18px] shrink-0" />
             <span className="sr-only">{t("booking.time_zone")}</span>
-            <select value={timeZone} onChange={(e) => changeZone(e.target.value)} className={`h-11 min-w-0 max-w-full rounded-lg bg-card px-1.5 text-[15px] text-foreground ${focusRing}`}>
+            <select value={timeZone} onChange={(e) => changeZone(e.target.value)} className={`h-11 min-w-0 max-w-full rounded-lg bg-card px-1.5 text-[0.9375rem] text-foreground ${focusRing}`}>
               {zones.map((z) => (
                 <option key={z} value={z}>
                   {z.replace(/_/g, " ")}
@@ -554,7 +554,7 @@ interface GuestDraft {
 function GuestFields({ t, type, draft, setDraft }: { t: T; type: PublicType; draft: GuestDraft; setDraft: (d: GuestDraft) => void }) {
   const field = (key: keyof GuestDraft) => ({ value: draft[key], onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value }) });
   const label = (text: string, required: boolean) => (
-    <span className="mb-1.5 block text-[15px] font-medium">
+    <span className="mb-1.5 block text-[0.9375rem] font-medium">
       {text}
       {required ? " *" : <span className="font-normal text-muted-foreground"> ({t("booking.optional")})</span>}
     </span>
@@ -765,7 +765,7 @@ function TypePage({ t, lang, user, typeSlug, details, guest, onMeta }: { t: T; l
           </div>
           {type.description && <p className="mt-4 whitespace-pre-wrap text-base [overflow-wrap:anywhere]">{type.description}</p>}
           <div className="mt-4 space-y-2.5">
-            <p className="flex items-center gap-2.5 text-[15px] text-muted-foreground">
+            <p className="flex items-center gap-2.5 text-[0.9375rem] text-muted-foreground">
               <Clock className="h-4 w-4 shrink-0" />
               {t("booking.minutes", { n: type.durationMinutes })}
             </p>
@@ -1067,7 +1067,7 @@ function ManagePage({ t, lang, token }: { t: T; lang: Lang; token: string }) {
         >
           {view.status === "confirmed" && (
             <label className="block">
-              <span className="mb-1.5 block text-[15px] font-medium">
+              <span className="mb-1.5 block text-[0.9375rem] font-medium">
                 {t("booking.reason")} <span className="font-normal text-muted-foreground">({t("booking.optional")})</span>
               </span>
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} className={textarea} />
