@@ -102,7 +102,7 @@ describe("step 56: public booking page", () => {
     appTitle.remove();
     // The slot may fall into next month for the calendar: open the month that holds it.
     const time = await screen.findByRole("button", { name: hhmm(start) }).catch(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Nächster Monat" }));
+      fireEvent.click(screen.getByRole("button", { name: "Nächste vier Wochen" }));
       return screen.findByRole("button", { name: hhmm(start) });
     });
     fireEvent.click(time);
@@ -136,7 +136,7 @@ describe("step 56: public booking page", () => {
     // Times in the page's language.
     const ru = (d: Date) => new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(d);
     const time = await screen.findByRole("button", { name: ru(start) }).catch(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Следующий месяц" }));
+      fireEvent.click(screen.getByRole("button", { name: "Следующие четыре недели" }));
       return screen.findByRole("button", { name: ru(start) });
     });
     fireEvent.click(time);
@@ -160,7 +160,7 @@ describe("step 56: public booking page", () => {
     api.book.mockResolvedValue({ status: "confirmed", start: start.toISOString(), end: new Date(start.getTime() + 1_800_000).toISOString(), title: "Demo", ics: "BEGIN:VCALENDAR", manageUrl: `https://acme.test/book/manage/#${TOKEN}` });
     render(<BookingPage />);
     const time = await screen.findByRole("button", { name: hhmm(start) }).catch(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Nächster Monat" }));
+      fireEvent.click(screen.getByRole("button", { name: "Nächste vier Wochen" }));
       return screen.findByRole("button", { name: hhmm(start) });
     });
     fireEvent.click(time);
@@ -188,7 +188,7 @@ describe("step 56: public booking page", () => {
     api.book.mockRejectedValue(new XenaxioApiError(400, "company_missing"));
     render(<BookingPage />);
     const time = await screen.findByRole("button", { name: hhmm(start) }).catch(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Nächster Monat" }));
+      fireEvent.click(screen.getByRole("button", { name: "Nächste vier Wochen" }));
       return screen.findByRole("button", { name: hhmm(start) });
     });
     fireEvent.click(time);
@@ -208,7 +208,7 @@ describe("step 56: public booking page", () => {
     api.book.mockRejectedValue(new XenaxioApiError(409, "slot_taken"));
     render(<BookingPage />);
     const time = await screen.findByRole("button", { name: hhmm(start) }).catch(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Nächster Monat" }));
+      fireEvent.click(screen.getByRole("button", { name: "Nächste vier Wochen" }));
       return screen.findByRole("button", { name: hhmm(start) });
     });
     fireEvent.click(time);
@@ -217,6 +217,41 @@ describe("step 56: public booking page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Termin buchen" }));
     expect(await screen.findByText("Diese Zeit wurde gerade vergeben. Bitte wählen Sie eine andere.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Tag und Uhrzeit wählen" })).toBeTruthy();
+  });
+
+  it("begins with the week of the first free time and skips to it once", async () => {
+    at("/book/eugen/demo");
+    const start = new Date(Date.now() + 16 * 86_400_000);
+    start.setUTCHours(10, 0, 0, 0);
+    api.type.mockResolvedValue({ person, type, legal: { imprintUrl: null, privacyUrl: null } });
+    api.slots.mockResolvedValue({ slots: [start.toISOString()] });
+    render(<BookingPage />);
+    expect(await screen.findByRole("button", { name: hhmm(start) })).toBeTruthy();
+    expect(api.slots).toHaveBeenCalledTimes(2);
+    const days = screen.getAllByRole("button", { name: /^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), / });
+    expect(days).toHaveLength(28);
+    // The free day is in the first row; the others cannot be chosen.
+    const free = days.filter((d) => !(d as HTMLButtonElement).disabled);
+    expect(free).toHaveLength(1);
+    expect(days.indexOf(free[0]!)).toBeLessThan(7);
+    expect((screen.getByRole("button", { name: "Vorherige vier Wochen" }) as HTMLButtonElement).disabled).toBe(true);
+    // Asking for another time is always offered when the type allows it.
+    fireEvent.click(screen.getByRole("button", { name: "Kein passender Termin? Wunschtermin anfragen" }));
+    expect(screen.getByRole("heading", { name: "Wunschtermin anfragen" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    expect(await screen.findByRole("button", { name: hhmm(start) })).toBeTruthy();
+  });
+
+  it("no free time at all: says so and can look further ahead", async () => {
+    at("/book/eugen/demo");
+    api.type.mockResolvedValue({ person, type: { ...type, allowRequests: false }, legal: { imprintUrl: null, privacyUrl: null } });
+    api.slots.mockResolvedValue({ slots: [] });
+    render(<BookingPage />);
+    expect(await screen.findByText("In diesem Zeitraum gibt es keine freien Zeiten.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Wunschtermin/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Nächste vier Wochen" }));
+    await waitFor(() => expect(api.slots).toHaveBeenCalledTimes(2));
+    expect((screen.getByRole("button", { name: "Vorherige vier Wochen" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("without free time: asks for a time", async () => {
@@ -367,7 +402,7 @@ describe("step 56: look of the booking page", () => {
       say(website, "Anna Muster");
       say({}, "Mallory");
       const time = await screen.findByRole("button", { name: hhmm(start) }).catch(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Nächster Monat" }));
+        fireEvent.click(screen.getByRole("button", { name: "Nächste vier Wochen" }));
         return screen.findByRole("button", { name: hhmm(start) });
       });
       fireEvent.click(time);
