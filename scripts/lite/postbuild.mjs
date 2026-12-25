@@ -8,12 +8,12 @@
 // follow the runtime mount, no host snippets, no 404.html - moves the inline
 // scripts of its shells into files, and packs out/ into bulwark-lite-stalwart.zip.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import {
   STALWART_BOOT_FILE, STALWART_EXCLUDED_DIRS, STALWART_EXCLUDED_FILES, STALWART_ZIP_NAME,
   buildCaddyExample, buildConnectorCapabilities, buildHeaders, buildLiteConfig, buildLitePolicy, buildManifest, buildNginxExample, buildNotFoundShim, buildReadme, readNotFoundMessages, buildRedirects, buildRootRedirect,
   buildStalwartAppManifest, buildStalwartBootScript, buildStalwartEntry, buildStalwartManifest,buildStalwartReadme, buildZip, collectZipEntries, discoverBuiltLocales, discoverShellDirs, findSegmentPrefetchDirs, isMainModule, makeBuildId, moveShellScriptsToFiles, normalizeBasePath, parentOriginOf, parseLiteTarget, readConnectorTargets, resolveRepoRoot,
-  withFrameGuard, withScriptHashCsp,
+  mayBeFramed, withFrameGuard, withScriptHashCsp,
 } from "./lib.mjs";
 import { hintPageScripts } from "../compile-hints.mjs";
 
@@ -167,7 +167,7 @@ export function moveStalwartShellScripts(outDir, { buildId }) {
   return { pages, files: Object.keys(files).length };
 }
 
-/** Put the frame refusal first into each HTML file (withFrameGuard); returns how many. */
+/** Put the frame refusal first into each HTML file (withFrameGuard) but those that mayBeFramed; returns how many. */
 export function applyFrameGuard(outDir, options = {}) {
   let pages = 0;
   const walk = (dir) => {
@@ -175,7 +175,7 @@ export function applyFrameGuard(outDir, options = {}) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name !== "_next") walk(path);
-      } else if (entry.name.endsWith(".html")) {
+      } else if (entry.name.endsWith(".html") && !mayBeFramed(relative(outDir, path).split(sep).join("/"))) {
         writeFileSync(path, withFrameGuard(readFileSync(path, "utf8"), options));
         pages++;
       }
