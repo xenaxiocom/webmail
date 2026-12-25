@@ -4880,6 +4880,7 @@
     "tab_usage": "Nutzung",
     "usage_today": "Heute {today} von {limit} Nachrichten",
     "usage_limit_note": "Das Tageslimit schützt die gemeinsamen Absender-Adressen; für mehr wenden Sie sich an den Betreiber. Der Tag zählt nach UTC.",
+    "usage_campaigns": "Kampagnen heute: {today} von {limit}. Sie haben ein eigenes Limit und verbrauchen das obige nicht.",
     "usage_days": "Letzte 30 Tage: {total} Nachrichten",
     "problem_empty": "Leerer Platzhalter {{ }}.",
     "problem_unclosed": "„{{“ wird nicht mit „}}“ geschlossen.",

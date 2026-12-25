@@ -38,6 +38,11 @@ export function Usage() {
           <div className={share >= 90 ? "h-full bg-destructive" : share >= 70 ? "h-full bg-warning" : "h-full bg-primary"} style={{ width: `${share}%` }} />
         </div>
         <p className="text-xs text-muted-foreground">{t("emailApi.usage_limit_note")}</p>
+        {usage.campaigns && (
+          <p className="text-xs text-muted-foreground" data-testid="usage-campaigns">
+            {t("emailApi.usage_campaigns", { today: usage.campaigns.today, limit: usage.campaigns.dailyLimit })}
+          </p>
+        )}
       </section>
 
       <section className="space-y-2 rounded-lg border border-border bg-card p-4">
