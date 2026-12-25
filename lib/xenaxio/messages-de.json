@@ -569,6 +569,8 @@
     "catchall_group_shared": "Gemeinsame Postfächer",
     "catchall_spam": "Dadurch kommt meist mehr Spam an: Spammer probieren oft erfundene Adressen aus.",
     "catchall_auto_off": "Wird das Postfach deaktiviert oder gelöscht, schaltet sich die Einstellung aus.",
+    "catchall_send": "Programme dürfen von jeder Adresse der Domain senden",
+    "catchall_send_hint": "Mit einem API-Schlüssel dieses Postfachs kann ein Programm von jeder Adresse auf {domain} senden, die kein eigenes Postfach hat. Wer sich in diesem Postfach anmelden kann, könnte auch von anderen Adressen auf {domain} schreiben. Nehmen Sie dafür ein eigenes Postfach.",
     "list_title": "Ihre Domains",
     "count": "{count} von {limit} Domains",
     "mailboxes": "Postfächer: {count}",
