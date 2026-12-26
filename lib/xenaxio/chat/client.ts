@@ -7,6 +7,7 @@ import { ChatError, mx, newTxnId, paths } from "./api";
 import { isPollEnd, isPollResponse, isPollStart, type PollState, pollOf, responseAnswers } from "./poll";
 import { type Bookmark, BOOKMARKS_TYPE, bookmarksOf, CANVAS_TYPE, FORUM_TYPE, keepPost, VOICE_TYPE } from "./extras";
 import type { ChannelRef } from "./format";
+import { addNote, type AppNote, noteOf } from "./notes";
 import { clampThreadWidth, parseThreadWidths, THREAD_WIDTH_DEFAULT, THREAD_WIDTHS_TYPE } from "./thread-width";
 import { BACKGROUND_TYPE, backgroundCodeOf, backgroundImageOf, NO_ROOM_BACKGROUNDS, parseRoomBackgrounds, ROOM_BACKGROUNDS_TYPE, type RoomBackgrounds } from "./room-background";
 
@@ -96,6 +97,8 @@ export interface Room {
   byId: Map<string, Message>;
   threads: Map<string, Message[]>;
   threadsLoaded: Set<string>;
+  /** Platform step 164: messages of apps only this person sees, oldest first (never in `timeline`). */
+  notes: AppNote[];
   prevBatch: string | null;
   atStart: boolean;
   notifications: number;
@@ -375,6 +378,7 @@ function newRoom(id: string): Room {
     byId: new Map(),
     threads: new Map(),
     threadsLoaded: new Set(),
+    notes: [],
     prevBatch: null,
     atStart: false,
     notifications: 0,
@@ -557,7 +561,27 @@ export class ChatClient {
       }
     }
     for (const id of Object.keys(res.rooms?.leave ?? {})) this.rooms.delete(id);
+    for (const ev of res.to_device?.events ?? []) void this.applyNote(ev);
     this.acceptColleagueInvites();
+    this.changed();
+  }
+
+  /** Platform step 164: a message of an app for this person alone — only from a bot that is in the channel. */
+  private async applyNote(ev: RawEvent): Promise<void> {
+    const note = noteOf(ev, this.userId, Date.now());
+    const room = note && this.rooms.get(note.roomId);
+    if (!note || room?.membership !== "join" || this.ignored[note.sender]) return;
+    // The sync names only members who wrote lately.
+    if (!room.members.has(note.sender)) await this.loadMembers(room.id).catch(() => undefined);
+    if (room.members.get(note.sender)?.membership !== "join") return;
+    addNote(room, note);
+    this.changed();
+  }
+
+  dismissNote(roomId: string, id: string): void {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    room.notes = room.notes.filter((n) => n.id !== id);
     this.changed();
   }
 
@@ -1653,6 +1677,8 @@ export interface SyncResponse {
   next_batch: string;
   account_data?: { events?: RawEvent[] };
   presence?: { events?: RawEvent[] };
+  /** Messages to this person's devices, past the rooms. */
+  to_device?: { events?: RawEvent[] };
   rooms?: {
     join?: Record<
       string,
