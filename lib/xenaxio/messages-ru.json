@@ -4959,6 +4959,7 @@
     "connector_read": "читает, выполняется сразу",
     "connector_write": "меняет данные, подтверждается перед отправкой",
     "connector_no_input": "Этому действию не нужен ввод.",
-    "connector_extra": "Нет в действии (удалите в JSON): {names}"
+    "connector_extra": "Нет в действии (удалите в JSON): {names}",
+    "connector_insert_fields": "Вставить поля"
   }
 }

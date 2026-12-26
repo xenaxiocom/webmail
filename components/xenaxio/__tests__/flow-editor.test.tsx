@@ -26,9 +26,10 @@ vi.mock("@/lib/xenaxio/api", async (orig) => ({
   },
 }));
 
-import type { FlowDetail, FlowProblem } from "@/lib/xenaxio/api";
+import type { FlowConnectorSchema, FlowDetail, FlowProblem } from "@/lib/xenaxio/api";
 import { useSettingsStore } from "@/stores/settings-store";
 import { FlowEditor } from "../flows/editor/flow-editor";
+import { inputSkeleton } from "../flows/editor/step-form";
 
 beforeAll(() => {
   // What the graph needs from a browser and jsdom does not have.
@@ -348,5 +349,50 @@ describe("connectors in the editor (step 160)", () => {
     expect(lastSaved().connections).toEqual({ crm: { connector: "lexware", version: 1 } });
     fireEvent.change(screen.getByLabelText("Konnektor"), { target: { value: "lexware" } });
     await waitFor(() => expect(lastSaved().connections).toEqual({ crm: { connector: "lexware", version: 2 } }), { timeout: 3000 });
+  });
+});
+
+describe("objects in the input of a connector's action (step 163)", () => {
+  const address: FlowConnectorSchema = { type: "object", properties: { contactId: { type: "string" }, name: { type: "string" } } };
+  const lineItems: FlowConnectorSchema & { items: FlowConnectorSchema } = {
+    type: "array",
+    items: { type: "object", required: ["type", "name"], properties: { type: { type: "string" }, name: { type: "string" }, unitPrice: { type: "object", required: ["currency"], properties: { currency: { type: "string" } } } } },
+  };
+
+  it("starts an object or a list with the fields the schema needs", () => {
+    expect(inputSkeleton(address)).toBe("{ contactId: … }");
+    expect(inputSkeleton(lineItems)).toBe("[ { type: …, name: … } ]");
+    expect(inputSkeleton({ type: "object", required: ["unitPrice"], properties: lineItems.items.properties })).toBe("{ unitPrice: { currency: … } }");
+    expect(inputSkeleton({ type: "object", required: ["unit-name"], properties: { "unit-name": { type: "string" } } })).toBe('{ "unit-name": … }');
+    expect(inputSkeleton({ type: "string" })).toBeUndefined();
+    expect(inputSkeleton({ type: "array", items: { type: "string" } })).toBeUndefined();
+  });
+
+  it("puts the fields into an empty object field with one click", async () => {
+    const lexDef = {
+      connector: "lex",
+      version: "1.0.0",
+      title: { de: "Lexware Office" },
+      base_url: "https://api.lex.test",
+      hosts: ["api.lex.test"],
+      auth: { type: "bearer" },
+      actions: {
+        create_invoice: { label: { de: "Rechnung anlegen" }, description: "Creates an invoice", kind: "write", method: "POST", path: "/invoices", input: { type: "object", properties: { address, lineItems, voucherDate: { type: "string" } }, required: ["address"] } },
+      },
+    };
+    flows.draft.mockResolvedValue(state({ ...template(), connections: { lex: { connector: "lex", version: 1 } }, steps: { ask: { tool: { call: "lex.create_invoice" }, next: "done" }, done: { end: "done" } } }, []));
+    flows.saveDraft.mockImplementation(async (_id: string, tpl: Record<string, unknown>) => state(tpl, []));
+    flows.connector.mockResolvedValue({ source: "company", definition: lexDef, versions: [{ version: "1.0.0", createdAt: null, createdBy: null }], origin: null, createdBy: null, mayChange: true });
+    render(<FlowEditor id="f1" onClose={() => undefined} />);
+    fireEvent.click(await screen.findByTestId("flow-node-ask"));
+    const form = await screen.findByTestId("flow-step-form");
+    const field = (await within(form).findByLabelText("address *")) as HTMLInputElement;
+    expect(field.placeholder).toBe("{ contactId: … }");
+    // A text field gets no such button; the two object fields do.
+    expect(within(form).getAllByRole("button", { name: "Felder einfügen" })).toHaveLength(2);
+    fireEvent.click(within(form).getAllByRole("button", { name: "Felder einfügen" })[0]!);
+    await waitFor(() => expect(flows.saveDraft).toHaveBeenCalled(), { timeout: 3000 });
+    expect(lastSaved().steps.ask).toEqual({ tool: { call: "lex.create_invoice", input: { address: "{ contactId: … }" } }, next: "done" });
+    expect(within(form).getAllByRole("button", { name: "Felder einfügen" })).toHaveLength(1);
   });
 });
