@@ -20,9 +20,10 @@ interface PdfDoc {
 export const PDF_TIMEOUT_MS = 30_000;
 
 async function loadPdfJs(): Promise<PdfLib> {
-  const pdfjs = await import('pdfjs-dist');
+  // The legacy build, for browsers a few versions behind (see pdf-mobile-viewer.tsx).
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = liteMountedAssetUrl(new URL(
-    'pdfjs-dist/build/pdf.worker.min.mjs',
+    'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
     import.meta.url,
   ).toString());
   return pdfjs as unknown as PdfLib;
