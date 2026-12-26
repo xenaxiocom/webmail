@@ -26,7 +26,7 @@ vi.mock("@/lib/xenaxio/api", async (orig) => ({
   },
 }));
 
-import type { FlowDetail, FlowProblem } from "@/lib/xenaxio/api";
+import type { FlowConnectorSchema, FlowDetail, FlowProblem } from "@/lib/xenaxio/api";
 import { useSettingsStore } from "@/stores/settings-store";
 import { FlowEditor } from "../flows/editor/flow-editor";
 import { inputSkeleton } from "../flows/editor/step-form";
@@ -353,11 +353,11 @@ describe("connectors in the editor (step 160)", () => {
 });
 
 describe("objects in the input of a connector's action (step 163)", () => {
-  const address = { type: "object", properties: { contactId: { type: "string" }, name: { type: "string" } } } as const;
-  const lineItems = {
+  const address: FlowConnectorSchema = { type: "object", properties: { contactId: { type: "string" }, name: { type: "string" } } };
+  const lineItems: FlowConnectorSchema & { items: FlowConnectorSchema } = {
     type: "array",
     items: { type: "object", required: ["type", "name"], properties: { type: { type: "string" }, name: { type: "string" }, unitPrice: { type: "object", required: ["currency"], properties: { currency: { type: "string" } } } } },
-  } as const;
+  };
 
   it("starts an object or a list with the fields the schema needs", () => {
     expect(inputSkeleton(address)).toBe("{ contactId: … }");
