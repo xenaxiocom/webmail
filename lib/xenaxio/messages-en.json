@@ -5249,6 +5249,8 @@
     "event_member_joined_channel": "New members of the channel",
     "read_emails": "Read employees' email addresses",
     "read_emails_hint": "The app sees the email address in users.info, e.g. to match a person in its own program.",
+    "files": "Files",
+    "files_hint": "Send files, and read files, pictures and voice messages of its channels. Without this the app only learns a file's name, type and size.",
     "external_rooms": "Also in channels with other companies",
     "external_rooms_hint": "Without this, messages of channels shared with other companies never go to the app.",
     "enabled": "On",

@@ -328,6 +328,8 @@ export interface ChatAppInfo {
   interactivityUrl: string | null;
   events: ChatAppEvent[];
   readEmails: boolean;
+  /** Step 164: may send files and read those of its channels. */
+  files: boolean;
   externalRooms: boolean;
   enabled: boolean;
   eventsOff: boolean;
@@ -344,6 +346,7 @@ export interface ChatAppInput {
   interactivityUrl?: string | null;
   events?: ChatAppEvent[];
   readEmails?: boolean;
+  files?: boolean;
   externalRooms?: boolean;
 }
 export interface ChatAppDelivery {

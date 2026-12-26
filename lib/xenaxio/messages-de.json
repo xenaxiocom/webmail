@@ -5249,6 +5249,8 @@
     "event_member_joined_channel": "Neue Mitglieder im Kanal",
     "read_emails": "E-Mail-Adressen der Mitarbeitenden lesen",
     "read_emails_hint": "Die App sieht in users.info die E-Mail-Adresse, z. B. um eine Person in ihrem Programm zuzuordnen.",
+    "files": "Dateien",
+    "files_hint": "Dateien senden und Dateien, Bilder und Sprachnachrichten ihrer Kanäle lesen. Ohne diesen Haken erfährt die App nur Name, Typ und Größe einer Datei.",
     "external_rooms": "Auch in Kanälen mit anderen Firmen",
     "external_rooms_hint": "Ohne diesen Haken gehen Nachrichten aus gemeinsamen Kanälen mit anderen Firmen nie an die App.",
     "enabled": "Ein",
