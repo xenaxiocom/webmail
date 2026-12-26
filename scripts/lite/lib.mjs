@@ -888,6 +888,19 @@ export function exampleDocRoot(basePath = "") {
   return { root: "/var/www/bulwark-lite", files: `/var/www/bulwark-lite${basePath}` };
 }
 
+/**
+ * nginx's mime.types does not know .mjs: the pdf.js worker went out as
+ * application/octet-stream, which browsers refuse to run as a module (more so
+ * with nosniff), so no PDF opened on phones. Nested in the /_next/static/
+ * location without an add_header of its own, so it keeps that one's headers.
+ */
+const NGINX_MJS_LOCATION = `
+        # nginx's mime.types does not know .mjs (the pdf.js worker).
+        location ~ \\.mjs$ {
+            types { }
+            default_type application/javascript;
+        }`;
+
 export function buildNginxExample({ basePath = "", surfaces = LITE_SURFACES, connectSrc = "*", noThirdParty = false }) {
   const location = basePath ? `${basePath}/` : "/";
   const csp = buildCsp({ connectSrc, noThirdParty });
@@ -916,6 +929,7 @@ server {
         add_header X-Frame-Options SAMEORIGIN always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
         add_header Content-Security-Policy "${csp}" always;
+${NGINX_MJS_LOCATION}
     }
 
     # Older mime.types files do not know the PWA manifest extension.
@@ -992,6 +1006,7 @@ ${securityHeaders("    ")}
     location /_next/static/ {
         add_header Cache-Control "public, max-age=31536000, immutable" always;
 ${securityHeaders("        ")}
+${NGINX_MJS_LOCATION}
     }
 
     # Older mime.types files do not know the PWA manifest extension.

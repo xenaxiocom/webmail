@@ -353,6 +353,10 @@ describe('lite build helpers', () => {
     // add_header in a location drops the inherited set: server, /_next/static/ and /connector.json each carry it.
     expect(conf.match(/add_header Content-Security-Policy /g)).toHaveLength(3);
     expect(conf.match(/add_header X-Content-Type-Options nosniff always;/g)).toHaveLength(3);
+    // The pdf.js worker is an .mjs file: with nginx's own octet-stream type no browser runs it.
+    const mjs = /location ~ \\\.mjs\$ \{\s+types \{ \}\s+default_type application\/javascript;\s+\}\s+\}/;
+    expect(conf).toMatch(mjs);
+    expect(buildNginxExample({ basePath: '/w' })).toMatch(mjs);
     // The CSP is one double-quoted nginx string.
     expect(conf).not.toMatch(/Content-Security-Policy "[^"\n]*"[^;\n]*"/);
   });

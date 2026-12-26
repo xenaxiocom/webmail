@@ -53,9 +53,13 @@ export function PdfMobileViewer({ url, blob, allowNewTab = true }: { url: string
 
     (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist");
+        // The legacy build: the default one calls functions only the newest
+        // browsers have (Map.getOrInsertComputed, Math.sumPrecise, ...), so in
+        // one a few versions behind no PDF renders. Library and worker must
+        // come from the same build.
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = liteMountedAssetUrl(new URL(
-          "pdfjs-dist/build/pdf.worker.min.mjs",
+          "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
           import.meta.url,
         ).toString());
 
