@@ -103,6 +103,13 @@ function AppForm({ initial, busy, submitText, onSubmit, onCancel }: { initial: C
         </span>
       </label>
       <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1 h-4 w-4" checked={v.files ?? false} onChange={(e) => setV({ ...v, files: e.target.checked })} />
+        <span>
+          <span className="block font-medium">{t("chatapps.files")}</span>
+          <span className="block text-xs text-muted-foreground">{t("chatapps.files_hint")}</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1 h-4 w-4" checked={v.externalRooms ?? false} onChange={(e) => setV({ ...v, externalRooms: e.target.checked })} />
         <span>
           <span className="block font-medium">{t("chatapps.external_rooms")}</span>
@@ -200,7 +207,7 @@ function AppCard({ app, api, onChanged, onSecrets }: { app: ChatAppInfo; api: st
       {error && <Notice kind="error">{error}</Notice>}
       {editing ? (
         <AppForm
-          initial={{ name: app.name, description: app.description, eventUrl: app.eventUrl, interactivityUrl: app.interactivityUrl, events: app.events, readEmails: app.readEmails, externalRooms: app.externalRooms }}
+          initial={{ name: app.name, description: app.description, eventUrl: app.eventUrl, interactivityUrl: app.interactivityUrl, events: app.events, readEmails: app.readEmails, files: app.files, externalRooms: app.externalRooms }}
           busy={busy}
           submitText={t("common.save")}
           onCancel={() => setEditing(false)}
