@@ -205,6 +205,7 @@ export const NON_REQUEST_HOSTS: readonly { host: string; files: readonly string[
   { host: 'www.google.com', why: 'xenaxio: map link of a place field, opened by the person', files: ['lib/xenaxio/projects.ts'] },
   { host: 'maps.apple.com', why: 'xenaxio: map link of a place field, opened by the person', files: ['lib/xenaxio/projects.ts'] },
   { host: 'www.gnu.org', why: 'xenaxio: licence link (AGPL)', files: ['components/xenaxio/about-attribution.tsx'] },
+  { host: 'accounts.google.com', why: 'xenaxio: link to the sign-up of a Google account (hint at the profile picture), opened by the person', files: ['components/xenaxio/profile-picture-setting.tsx'] },
   { host: 'firma.de', why: 'xenaxio: example address in a hint', files: ['components/xenaxio/booking-admin.tsx'] },
   { host: 'zoom.us', why: 'xenaxio: example meeting link in a hint', files: ['components/xenaxio/booking-settings.tsx'] },
 ];

@@ -1914,7 +1914,15 @@
     "remove": "Entfernen",
     "saving": "Wird gespeichert …",
     "unreadable": "Dieses Bild kann der Browser nicht öffnen. Bitte wählen Sie ein JPEG oder PNG.",
-    "alt": "Profilbild von {name}"
+    "alt": "Profilbild von {name}",
+    "outside_title": "Bei Empfängern in Gmail anzeigen",
+    "outside_intro": "Gmail übernimmt keine Bilder aus Xenaxio. Es zeigt das Bild des Google-Kontos, das zur Absenderadresse gehört. Das Konto ist kostenlos, Ihre E-Mails bleiben hier.",
+    "outside_step_account": "Erstellen Sie ein Google-Konto und wählen Sie dabei Ihre vorhandene E-Mail-Adresse: {email}. Gibt es mit dieser Adresse schon ein Konto, melden Sie sich einfach an.",
+    "outside_link": "Google-Konto erstellen (Seite öffnen)",
+    "outside_step_code": "Google schickt einen Code an diese Adresse. Geben Sie ihn zur Bestätigung ein.",
+    "outside_step_photo": "Fügen Sie Ihr Bild im Google-Konto hinzu und achten Sie darauf, dass es für alle sichtbar ist.",
+    "outside_step_test": "Schicken Sie eine E-Mail an eine Gmail-Adresse und sehen Sie dort nach. Es kann etwas dauern, bis das Bild erscheint.",
+    "outside_note": "Ein GIF bewegt sich bei Empfängern nicht immer; das erste Einzelbild sollte deshalb gut aussehen. Eine gemeinsame Adresse wie info@ braucht ein eigenes Google-Konto."
   },
   "name": {
     "label": "Name",
