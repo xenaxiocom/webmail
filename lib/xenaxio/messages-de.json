@@ -2602,6 +2602,8 @@
     "app_action_timeout": "Die App hat nicht rechtzeitig geantwortet.",
     "app_action_off": "Diese App ist ausgeschaltet oder nimmt keine Klicks an.",
     "app_action_gone": "Diese Schaltfläche gibt es nicht mehr.",
+    "note_only_you": "Nur für Sie sichtbar",
+    "note_dismiss": "Ausblenden",
     "apps_title": "Apps in diesem Kanal",
     "apps_intro": "Apps der Firma (z. B. ein Support-Bot) lesen die Nachrichten dieses Kanals und schreiben hier. Hinzufügen und entfernen können die Manager des Kanals und die Verwaltung.",
     "apps_none": "Keine App in diesem Kanal.",

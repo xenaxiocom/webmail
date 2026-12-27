@@ -2602,6 +2602,8 @@
     "app_action_timeout": "The app did not answer in time.",
     "app_action_off": "This app is switched off or does not take clicks.",
     "app_action_gone": "This button no longer exists.",
+    "note_only_you": "Only visible to you",
+    "note_dismiss": "Dismiss",
     "apps_title": "Apps in this channel",
     "apps_intro": "The company's apps (e.g. a support bot) read this channel's messages and post here. The channel's managers and the admin add and remove them.",
     "apps_none": "No app in this channel.",

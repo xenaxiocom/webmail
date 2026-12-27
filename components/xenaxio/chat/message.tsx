@@ -148,7 +148,8 @@ export function Attachment({ content }: { content: Record<string, unknown> }) {
   );
 }
 
-function Body({ message, me, onMention, onEditSnippet, onHistory }: { message: Message; me: string; onMention: (userId: string) => void; onEditSnippet?: () => void; onHistory?: () => void }) {
+/** `note`: a message that is not in the room (app-note.tsx) — no translation, no preview of its links. */
+export function Body({ message, me, onMention, onEditSnippet, onHistory, note }: { message: Message; me: string; onMention: (userId: string) => void; onEditSnippet?: () => void; onHistory?: () => void; note?: boolean }) {
   const t = useXT();
   const name = useDisplayName();
   const dm = useChatStore((s) => s.client?.rooms.get(message.roomId)?.kind === "dm");
@@ -203,7 +204,7 @@ function Body({ message, me, onMention, onEditSnippet, onHistory }: { message: M
   const blocks = !email && isAppSender(message.sender) ? chatBlocksOf(c) : null;
   const html = blocks ? "" : email ? (email.note ? messageHtml({ body: email.note }, channels) : "") : messageHtml(c, channels);
   // Step 99, part E: the first outside link gets a preview.
-  const link = !email && c.msgtype === "m.text" && typeof c.body === "string" ? firstLink(c.body, typeof window === "undefined" ? null : window.location.origin) : null;
+  const link = !note && !email && c.msgtype === "m.text" && typeof c.body === "string" ? firstLink(c.body, typeof window === "undefined" ? null : window.location.origin) : null;
   // Step 87: a few emoji alone are shown large.
   const jumbo = !email && c.msgtype === "m.text" && typeof c.body === "string" && isJumboEmoji(c.body);
   return (
@@ -234,7 +235,7 @@ function Body({ message, me, onMention, onEditSnippet, onHistory }: { message: M
         </button>
       )}
       {/* Step 140: the message in the interface language, under the original. */}
-      {!email && <MessageTranslation message={message} />}
+      {!email && !note && <MessageTranslation message={message} />}
       {email && <EmailCard email={email} />}
       {link && <LinkPreviewCard url={link} />}
     </div>

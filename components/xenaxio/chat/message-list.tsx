@@ -5,8 +5,10 @@
 // top, jumps to a message on request, marks read when the end is seen.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ChatClient, Message, Room } from "@/lib/xenaxio/chat/client";
+import { notesFor, withNotes } from "@/lib/xenaxio/chat/notes";
 import { timelineRows } from "@/lib/xenaxio/chat/view";
 import { useXT } from "@/lib/xenaxio/i18n";
+import { AppNoteRow } from "./app-note";
 import { useChatTime } from "./common";
 import { ChatMessage } from "./message";
 
@@ -43,11 +45,14 @@ export function MessageList({
   if (!inThread && room.keepUnread && room.markedUnread && readMark.current && readMark.current.readUpTo !== room.markedUnread.readUpTo)
     readMark.current = { room: room.id, readUpTo: room.markedUnread.readUpTo, unread: true };
 
-  const rows = useMemo(
+  const messageRows = useMemo(
     () => timelineRows(messages, inThread ? {} : { readUpTo: readMark.current?.readUpTo, me: client.userId, hasUnread: readMark.current?.unread }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- messages are mutated in place; length and last id tell changes
     [messages, messages.length, messages[messages.length - 1]?.id, inThread, client.userId, room.id, readMark.current?.readUpTo],
   );
+
+  // Platform step 164: messages of apps only this person sees, between the others by time.
+  const rows = withNotes(messageRows, notesFor(room, inThread ? (threadRoot ?? null) : null, Date.now()));
 
   const markRead = () => {
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
@@ -182,6 +187,7 @@ export function MessageList({
                 <span className="ml-2 text-[0.6875rem] font-semibold uppercase text-red-500">{t("chat.new_line")}</span>
               </div>
             );
+          if (row.kind === "note") return <AppNoteRow key={row.key} note={row.note} room={room} client={client} />;
           return <ChatMessage key={row.key} message={row.message} room={room} client={client} continued={row.continued} inThread={inThread} highlighted={highlight === row.message.id} />;
         })}
       </div>
