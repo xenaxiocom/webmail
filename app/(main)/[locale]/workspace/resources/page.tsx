@@ -261,7 +261,7 @@ function ResourcesView() {
 export default function ResourcesPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("resources.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("resources.title")} requireAdmin>
       <ResourcesView />
     </WorkspaceShell>
   );

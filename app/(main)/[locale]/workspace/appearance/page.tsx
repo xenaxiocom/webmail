@@ -16,7 +16,7 @@ import { withBasePath } from "@/lib/browser-navigation";
 import { contrastRatio } from "@/lib/xenaxio/portal";
 import { cn } from "@/lib/utils";
 import { BackgroundPicker } from "@/components/xenaxio/background-picker";
-import { useXenaxioMe, useXenaxioMeStore } from "@/lib/xenaxio/me-store";
+import { useXenaxioMeStore } from "@/lib/xenaxio/me-store";
 import { BookingAdmin } from "@/components/xenaxio/booking-admin";
 
 const LOGO_MAX_BYTES = 256 * 1024;
@@ -415,10 +415,8 @@ function AppearanceBody() {
 
 export default function AppearancePage() {
   const t = useXT();
-  // Step 110: in XenRooms there is no address to choose.
-  const rooms = useXenaxioMe()?.tenant.product === "rooms";
   return (
-    <WorkspaceShell title={rooms ? t("workspace.rooms_appearance") : t("appearance.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("appearance.title")} requireAdmin>
       <AppearanceBody />
     </WorkspaceShell>
   );

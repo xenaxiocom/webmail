@@ -8,7 +8,7 @@ import { useXT } from "@/lib/xenaxio/i18n";
 export default function OutgoingPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("outgoing.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("outgoing.title")} requireAdmin>
       <OutgoingMailView />
     </WorkspaceShell>
   );

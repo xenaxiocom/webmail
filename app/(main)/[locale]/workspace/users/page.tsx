@@ -351,7 +351,7 @@ function UsersView() {
 export default function UsersPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("users.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("users.title")} requireAdmin>
       <UsersView />
     </WorkspaceShell>
   );

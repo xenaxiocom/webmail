@@ -156,7 +156,7 @@ function EmployeeFiles() {
 export default function EmployeeFilesPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("adminfiles.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("adminfiles.title")} requireAdmin>
       <EmployeeFiles />
     </WorkspaceShell>
   );

@@ -155,7 +155,7 @@ function Guide() {
 export default function OwnModelGuidePage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("ownmodel.title")} backHref="/workspace/ai" requireAdmin>
+    <WorkspaceShell title={t("ownmodel.title")} requireAdmin>
       <Guide />
     </WorkspaceShell>
   );

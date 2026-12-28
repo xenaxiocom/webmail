@@ -258,7 +258,7 @@ function MeetingsBody() {
 export default function MeetingsAdminPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("meetadmin.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("meetadmin.title")} requireAdmin>
       <MeetingsBody />
     </WorkspaceShell>
   );

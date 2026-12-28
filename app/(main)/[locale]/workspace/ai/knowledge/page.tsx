@@ -119,7 +119,7 @@ function CompanyKnowledge() {
 export default function CompanyKnowledgePage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("memory.company_title")} backHref="/workspace/ai" requireAdmin>
+    <WorkspaceShell title={t("memory.company_title")} requireAdmin>
       <CompanyKnowledge />
     </WorkspaceShell>
   );

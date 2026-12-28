@@ -122,7 +122,7 @@ function Connections() {
 export default function ConnectionsPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("external.user_title")} backHref="/workspace">
+    <WorkspaceShell title={t("external.user_title")}>
       <Connections />
     </WorkspaceShell>
   );

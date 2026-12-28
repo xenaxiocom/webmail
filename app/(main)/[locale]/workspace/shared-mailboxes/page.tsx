@@ -302,7 +302,7 @@ function SharedView() {
 export default function SharedMailboxesPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("shared.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("shared.title")} requireAdmin>
       <SharedView />
     </WorkspaceShell>
   );

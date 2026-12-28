@@ -113,8 +113,7 @@ describe("OutgoingMailView (step 153)", () => {
     const keys = ["title", "filter_person", "filter_sender", "filter_recipient", "filter_channel", "filter_status", "filter_from", "filter_to", "all", "apply", "reset", "csv", "empty", "more", "col_time", "col_person", "col_sender", "col_channel", "col_recipients", "person_unknown", "channel_smtp", "channel_xenaxio", "status_failed", "status_deferred", "status_pending", "status_delivered", "state_delivered", "state_deferred", "state_failed", "state_pending", "note"];
     for (const locale of ["de", "en"]) {
       for (const key of keys) expect(translate(locale, `outgoing.${key}`), `${locale} ${key}`).not.toBe(`outgoing.${key}`);
-      expect(translate(locale, "workspace.outgoing")).not.toBe("workspace.outgoing");
-      expect(translate(locale, "workspace.outgoing_desc")).not.toBe("workspace.outgoing_desc");
+      expect(translate(locale, "outgoing.title")).not.toBe("outgoing.title");
     }
   });
 });

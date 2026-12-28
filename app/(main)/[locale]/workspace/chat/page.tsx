@@ -121,7 +121,7 @@ function ChatSettings() {
 export default function ChatAdminPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("chatadmin.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("chatadmin.title")} requireAdmin>
       <ChatSettings />
     </WorkspaceShell>
   );

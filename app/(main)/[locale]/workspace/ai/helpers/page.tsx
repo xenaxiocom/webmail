@@ -231,7 +231,7 @@ function Helpers() {
 export default function HelpersPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("helpers.title")} backHref="/workspace/ai" requireAdmin>
+    <WorkspaceShell title={t("helpers.title")} requireAdmin>
       <Helpers />
     </WorkspaceShell>
   );

@@ -187,7 +187,7 @@ function MySkills() {
 export default function AssistantMemoryPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("memory.title")} backHref="/workspace">
+    <WorkspaceShell title={t("memory.title")}>
       <div className="max-w-2xl space-y-10">
         {/* Step 85: what the assistant may do, per tool. */}
         <Link href="/workspace/permissions" className="block text-sm text-primary underline underline-offset-4">

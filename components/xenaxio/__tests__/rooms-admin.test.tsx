@@ -48,23 +48,31 @@ beforeEach(() => {
 });
 
 describe("step 110: Verwaltung in XenRooms", () => {
-  it("paid: people, Rooms, look, meetings, AI, audit log, and the own assistant — nothing about mail", () => {
+  it("Start: what an admin of XenRooms needs often and the company, nothing about mail (step 167)", () => {
     render(<WorkspacePage />);
-    expect(screen.getByRole("heading", { name: "Verwaltung" })).toBeTruthy();
-    expect(links()).toEqual(["/workspace/rooms/people", "/workspace/chat", "/workspace/appearance", "/workspace/meetings", "/workspace/ai", "/workspace/audit", "/workspace/assistant", "/workspace/mcp", "/workspace/permissions", "/workspace/password"]);
+    expect(screen.getByRole("heading", { name: "Start" })).toBeTruthy();
+    expect(links()).toEqual(["/workspace/rooms/people", "/workspace/chat", "/workspace/appearance", "/workspace/audit"]);
+    expect(screen.getByText("Studio")).toBeTruthy();
+    expect(screen.queryByText("E-Mail")).toBeNull();
   });
 
-  it("Free: the AI tile says where it is and links nowhere; no assistant", () => {
-    me.current = { ...me.current, tenant: { ...me.current.tenant, plan: "free" } };
+  it("Start in Xenaxio: whether email works, and where the team signs in (step 167)", () => {
+    me.current = { ...me.current, tenant: { ...me.current.tenant, product: "workspace", plan: null }, domain: { name: "studio.io", status: "pending" }, portal: { url: "https://studio.xenaxio.com/" } } as typeof me.current;
     render(<WorkspacePage />);
-    expect(links()).toEqual(["/workspace/rooms/people", "/workspace/chat", "/workspace/appearance", "/workspace/meetings", "/workspace/audit", "/workspace/password"]);
-    expect(screen.getByTestId("workspace-tile-disabled").textContent).toContain("Im bezahlten XenRooms");
+    expect(screen.getByRole("link", { name: /studio\.io ist noch nicht verbunden/ }).getAttribute("href")).toBe("/workspace/domain");
+    expect(screen.getByRole("link", { name: /studio\.xenaxio\.com$/ }).getAttribute("href")).toBe("/workspace/appearance");
   });
 
   it("a colleague (not admin) sees only the own pages", () => {
     me.current = { ...me.current, user: { ...me.current.user, role: "user" } };
     render(<WorkspacePage />);
-    expect(links()).toEqual(["/workspace/assistant", "/workspace/mcp", "/workspace/permissions", "/workspace/password"]);
+    expect(links()).toEqual(["/workspace/password", "/workspace/assistant", "/workspace/permissions", "/workspace/mcp"]);
+  });
+
+  it("Free: a colleague has no assistant pages", () => {
+    me.current = { ...me.current, user: { ...me.current.user, role: "user" }, tenant: { ...me.current.tenant, plan: "free" } };
+    render(<WorkspacePage />);
+    expect(links()).toEqual(["/workspace/password"]);
   });
 
   it("Erscheinungsbild: logo, colour, the background behind the logo and for everyone (step 113); no portal address, own hostname, app icon or booking pages", async () => {

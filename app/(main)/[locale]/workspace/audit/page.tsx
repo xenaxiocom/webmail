@@ -157,7 +157,7 @@ function AuditView() {
 export default function AuditPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("audit.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("audit.title")} requireAdmin>
       <AuditView />
     </WorkspaceShell>
   );

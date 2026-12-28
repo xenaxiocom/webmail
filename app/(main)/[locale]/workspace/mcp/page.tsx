@@ -203,7 +203,7 @@ function Tokens() {
 export default function McpPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("mcp.title")} backHref="/workspace">
+    <WorkspaceShell title={t("mcp.title")}>
       <Tokens />
     </WorkspaceShell>
   );

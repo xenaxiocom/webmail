@@ -8,7 +8,7 @@ import { useXT } from "@/lib/xenaxio/i18n";
 export default function CompanyPermissionsPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("permissions.admin_title")} backHref="/workspace/ai" requireAdmin>
+    <WorkspaceShell title={t("permissions.admin_title")} requireAdmin>
       <ToolCeilings />
     </WorkspaceShell>
   );
