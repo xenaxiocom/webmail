@@ -279,7 +279,7 @@ function ExternalTools() {
 export default function ExternalToolsPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("external.admin_title")} backHref="/workspace/ai" requireAdmin>
+    <WorkspaceShell title={t("external.admin_title")} requireAdmin>
       <ExternalTools />
     </WorkspaceShell>
   );

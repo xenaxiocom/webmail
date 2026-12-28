@@ -8,7 +8,7 @@ import { useXT } from "@/lib/xenaxio/i18n";
 export default function EmailApiPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("emailApi.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("emailApi.title")} requireAdmin>
       <EmailApiView />
     </WorkspaceShell>
   );

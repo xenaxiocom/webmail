@@ -26,7 +26,7 @@ function Content() {
 export default function MailAppsPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("mail_apps.title")} backHref="/workspace">
+    <WorkspaceShell title={t("mail_apps.title")}>
       <Content />
     </WorkspaceShell>
   );

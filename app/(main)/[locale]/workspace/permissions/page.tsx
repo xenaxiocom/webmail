@@ -9,7 +9,7 @@ import { useXT } from "@/lib/xenaxio/i18n";
 export default function PermissionsPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("permissions.title")} backHref="/workspace">
+    <WorkspaceShell title={t("permissions.title")}>
       <ToolPermissions />
     </WorkspaceShell>
   );

@@ -2,16 +2,18 @@
 
 // Frame for the signed-in workspace pages: loads the current user, sends
 // unauthenticated visitors to sign-in and users with a temporary password to
-// the password page, and renders a simple header with the way back to mail.
+// the password page, and renders the header with the way back to mail and the
+// administration's menu (step 167).
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, LogOut, Mail, MessageSquare } from "@/components/icons";
+import { LogOut, Mail, MessageSquare } from "@/components/icons";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { openAccount, signOut as signOutAccount } from "@/lib/xenaxio/accounts";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { type Me, xenaxio, XenaxioApiError } from "@/lib/xenaxio/api";
 import { Spinner } from "./ui";
+import { WorkspaceMenu } from "./workspace-menu";
 import { XenaxioDemoStrip } from "@/components/xenaxio/demo-strip";
 
 const MeContext = createContext<Me | null>(null);
@@ -24,13 +26,11 @@ export function useMe(): Me {
 
 export function WorkspaceShell({
   title,
-  backHref,
   requireAdmin = false,
   allowTemporaryPassword = false,
   children,
 }: {
   title: string;
-  backHref?: string;
   requireAdmin?: boolean;
   /** Only the password page itself may be shown before the temporary password is changed. */
   allowTemporaryPassword?: boolean;
@@ -84,7 +84,7 @@ export function WorkspaceShell({
         {/* Step 73: the live demo's strip here too (Verwaltung, settings pages). */}
         <XenaxioDemoStrip />
         <header className="sticky top-0 z-30 border-b border-border bg-background pt-[var(--app-top-inset)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-          <div className="mx-auto max-w-4xl px-4 h-14 flex items-center justify-between gap-3">
+          <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               {toMail ? (
                 <Link href={home} className="text-sm font-semibold text-primary hover:underline">
@@ -113,16 +113,14 @@ export function WorkspaceShell({
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-4xl pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]">
-          {backHref && (
-            <Link href={backHref} className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-3">
-              <ChevronLeft className="w-4 h-4 mr-1" />
-              {t("common.back")}
-            </Link>
-          )}
-          <h1 className="text-2xl font-semibold mb-6">{title}</h1>
-          {children}
-        </main>
+        <div className="mx-auto max-w-6xl md:flex">
+          {/* Not while a temporary password must still be changed: every other page leads back here. */}
+          {toMail && <WorkspaceMenu me={me} />}
+          <main className="min-w-0 max-w-4xl flex-1 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]">
+            <h1 className="text-2xl font-semibold mb-6">{title}</h1>
+            {children}
+          </main>
+        </div>
       </div>
     </MeContext.Provider>
   );

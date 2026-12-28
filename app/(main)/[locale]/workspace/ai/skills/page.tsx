@@ -94,7 +94,7 @@ function CompanySkills() {
 export default function SkillsAdminPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("skills.admin_title")} backHref="/workspace/ai" requireAdmin>
+    <WorkspaceShell title={t("skills.admin_title")} requireAdmin>
       <CompanySkills />
     </WorkspaceShell>
   );

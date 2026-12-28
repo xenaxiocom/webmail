@@ -519,7 +519,7 @@ function AiBody() {
 export default function AiAdminPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("aiadmin.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("aiadmin.title")} requireAdmin>
       <AiBody />
     </WorkspaceShell>
   );

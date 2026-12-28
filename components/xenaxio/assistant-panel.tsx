@@ -42,6 +42,7 @@ import {
 } from "@/lib/xenaxio/assistant";
 import { XENAXIO_BFF } from "@/lib/xenaxio/bff";
 import { useXT } from "@/lib/xenaxio/i18n";
+import { workspacePageAt } from "@/lib/xenaxio/workspace-nav";
 import { TaskCard } from "@/components/xenaxio/task-card";
 import { ScheduleCard } from "@/components/xenaxio/schedule-card";
 import { showCalendar } from "@/lib/xenaxio/calendar-visibility";
@@ -479,12 +480,11 @@ function useScreenLabel(screen: Screen): string | null {
   else if (l.kind === "view") name = t(`assistant.screen.view_${l.name}`);
   else if (l.kind === "thread") name = name ? t("assistant.screen.thread_in", { room: name }) : t("assistant.screen.kind_thread");
   else if (l.kind === "page") {
-    const [, area, tab, sub] = l.name.split("/");
+    const [, area, tab] = l.name.split("/");
     if (area === "settings" && tab) name = tSettings.has(`tabs.${tab}`) ? tSettings(`tabs.${tab}`) : "";
     else if (tab) {
-      const key = `workspace.${tab === "shared-mailboxes" ? "shared" : tab.replace(/-/g, "_")}`;
-      const label = t(key);
-      name = label === key ? "" : sub === "permissions" ? `${label} · ${t("workspace.permissions")}` : label;
+      const at = workspacePageAt(l.name);
+      name = at ? t(at.page.title) : "";
     }
   } else if (!name && l.kind !== "folder") name = t(`assistant.screen.kind_${l.kind}`);
   return name ? `${page} · ${name}` : page;

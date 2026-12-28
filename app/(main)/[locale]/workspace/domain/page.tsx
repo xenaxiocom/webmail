@@ -298,7 +298,7 @@ function DomainView({ domainId, onStatus }: { domainId: string; onStatus: () => 
 export default function DomainPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("domain.title")} backHref="/workspace" requireAdmin>
+    <WorkspaceShell title={t("domain.title")} requireAdmin>
       <DomainsView />
     </WorkspaceShell>
   );

@@ -80,7 +80,7 @@ function PasswordForm() {
 export default function PasswordPage() {
   const t = useXT();
   return (
-    <WorkspaceShell title={t("password.title")} backHref="/workspace" allowTemporaryPassword>
+    <WorkspaceShell title={t("password.title")} allowTemporaryPassword>
       <PasswordForm />
     </WorkspaceShell>
   );
