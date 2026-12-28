@@ -1914,7 +1914,15 @@
     "remove": "Remove",
     "saving": "Saving …",
     "unreadable": "The browser cannot open this picture. Please choose a JPEG or PNG.",
-    "alt": "Profile picture of {name}"
+    "alt": "Profile picture of {name}",
+    "outside_title": "Show it to recipients in Gmail",
+    "outside_intro": "Gmail does not take pictures from Xenaxio. It shows the picture of the Google account that belongs to the sender's address. The account is free, and your mail stays here.",
+    "outside_step_account": "Create a Google account and choose to use your existing email address: {email}. If you already have one with this address, just sign in.",
+    "outside_link": "Open Google account sign-up",
+    "outside_step_code": "Google sends a code to this address. Enter it to confirm.",
+    "outside_step_photo": "Add your picture in the Google account and make sure everyone can see it.",
+    "outside_step_test": "Send an email to a Gmail address and look at it there. The picture can take a while to appear.",
+    "outside_note": "A GIF may stand still for recipients, so choose one with a good first frame. A shared address such as info@ needs its own Google account."
   },
   "name": {
     "label": "Name",
