@@ -463,7 +463,6 @@
   },
   "workspace": {
     "signed_in_as": "Angemeldet als {email}",
-    "status_onboarding": "Einrichtung: E-Mail startet, sobald die DNS-Einträge geprüft sind.",
     "password": "Passwort ändern",
     "password_desc": "Neues Passwort für Ihr Konto festlegen",
     "mail_apps_desc": "Outlook, Apple Mail, Thunderbird und Handy einrichten",
@@ -504,7 +503,23 @@
     "email_works": "Läuft auf {domain}",
     "email_pending": "{domain} ist noch nicht verbunden",
     "sign_in_address": "Ihr Team meldet sich an unter",
-    "you": "Sie sind angemeldet als"
+    "you": "Sie sind angemeldet als",
+    "search": "Was möchten Sie ändern?",
+    "search_example": "Zum Beispiel: Passwort, Logo, neue Mitarbeiterin",
+    "search_results": "Gefunden",
+    "search_nothing": "Nichts gefunden. Versuchen Sie ein anderes Wort.",
+    "attention": "Braucht Ihre Aufmerksamkeit",
+    "domain_todo": "Bis dahin kommen an dieser Adresse keine E-Mails an. Sehen Sie nach, was beim Domain-Anbieter einzutragen ist.",
+    "ai_high": "{percent} % des KI-Limits für diesen Monat sind verbraucht",
+    "ai_high_todo": "Bei 100 % pausiert die KI bis zum nächsten Monat. Sehen Sie nach, wer sie am meisten nutzt.",
+    "ai_used_up": "Das KI-Limit für diesen Monat ist verbraucht",
+    "ai_used_up_todo": "Im nächsten Monat arbeitet die KI wieder. Sehen Sie nach, wer sie am meisten nutzt.",
+    "password_one": "{name} hat noch das vorläufige Passwort",
+    "password_many": "{count, plural, one {# Person hat noch das vorläufige Passwort} other {# Personen haben noch das vorläufige Passwort}}",
+    "password_todo": "Ein eigenes wählt man bei der Anmeldung. Erinnern Sie daran.",
+    "people_of": "{count} von {max}",
+    "ai_month": "KI in diesem Monat",
+    "ai_share": "{percent} % des Limits"
   },
   "domain": {
     "title": "Domains",

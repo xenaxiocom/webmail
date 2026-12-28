@@ -3,11 +3,13 @@
 // Home of the administration (platform step 167): what an admin does often and
 // how the company stands; the pages themselves are in the menu on the left.
 // Everyone else finds their own pages here.
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { AlertTriangle, type AppIcon, Brain, CheckCircle, ChevronRight, FileText, Inbox, KeyRound, LayoutGrid, MessagesSquare, Palette, Share2, ShieldCheck, Smartphone, Terminal, UserPlus } from "@/components/icons";
 import { Notice } from "@/components/xenaxio/ui";
 import { useMe, WorkspaceShell } from "@/components/xenaxio/workspace-shell";
+import { WorkspaceSearch } from "@/components/xenaxio/workspace-search";
+import { type AdminHome as HomeData, errorText, xenaxio, XenaxioApiError } from "@/lib/xenaxio/api";
 import { useXT } from "@/lib/xenaxio/i18n";
 import { domainPending } from "@/lib/xenaxio/me-store";
 import { workspaceSections } from "@/lib/xenaxio/workspace-nav";
@@ -57,14 +59,56 @@ function Row({ label, href, children }: { label: string; href?: string; children
   );
 }
 
+/** What needs the admin, most urgent first: no mail, no AI, then what can wait. */
+function attention(data: HomeData, t: ReturnType<typeof useXT>): { key: string; href: string; title: string; text: string }[] {
+  const waiting = data.temporaryPasswords;
+  return [
+    ...data.domains.map((d) => ({ key: d.id, href: "/workspace/domain", title: t("wshome.email_pending", { domain: d.name }), text: t("wshome.domain_todo") })),
+    ...(data.ai?.state === "used_up" ? [{ key: "ai", href: "/workspace/ai", title: t("wshome.ai_used_up"), text: t("wshome.ai_used_up_todo") }] : []),
+    ...(data.ai?.state === "high" ? [{ key: "ai", href: "/workspace/ai", title: t("wshome.ai_high", { percent: percent(data.ai.share) }), text: t("wshome.ai_high_todo") }] : []),
+    ...(waiting.length
+      ? [{ key: "passwords", href: "/workspace/users", title: waiting.length === 1 ? t("wshome.password_one", { name: waiting[0].name }) : t("wshome.password_many", { count: waiting.length }), text: t("wshome.password_todo") }]
+      : []),
+  ];
+}
+
+const percent = (share: number) => Math.round(share * 100);
+
 function AdminHome() {
   const t = useXT();
   const me = useMe();
+  const [data, setData] = useState<HomeData | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    // 404: a platform that does not know this question yet; the rest of the page works without it.
+    xenaxio.adminHome().then(setData, (err: unknown) => !(err instanceof XenaxioApiError && err.status === 404) && setError(err));
+  }, []);
+  const todo = data ? attention(data, t) : [];
   const rooms = me.tenant.product === "rooms";
   const pending = domainPending(me);
   return (
     <div className="space-y-8">
-      {!rooms && me.tenant.status !== "active" && <Notice kind="info">{t("workspace.status_onboarding")}</Notice>}
+      <WorkspaceSearch me={me} />
+      {error !== null && <Notice kind="error">{errorText(t, error)}</Notice>}
+      {todo.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">{t("wshome.attention")}</h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+            {todo.map((x) => (
+              <li key={x.key}>
+                <Link href={x.href} className="flex min-h-[52px] items-center gap-3 px-4 py-3 transition-colors hover:bg-accent">
+                  <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium [overflow-wrap:anywhere]">{x.title}</span>
+                    <span className="block text-sm text-muted-foreground">{x.text}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t("wshome.often")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -80,6 +124,16 @@ function AdminHome() {
         <h2 className="text-lg font-semibold">{t("wshome.company")}</h2>
         <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           <Row label={t("wshome.name")}>{me.tenant.name}</Row>
+          {data && (
+            <Row label={t(rooms ? "rooms.people_title" : "users.title")} href={rooms ? "/workspace/rooms/people" : "/workspace/users"}>
+              {t("wshome.people_of", data.people)}
+            </Row>
+          )}
+          {data?.ai && (
+            <Row label={t("wshome.ai_month")} href="/workspace/ai">
+              {t("wshome.ai_share", { percent: percent(data.ai.share) })}
+            </Row>
+          )}
           {!rooms && me.domain && (
             <Row label={t("wshome.email")} href="/workspace/domain">
               <span className="inline-flex items-center gap-1.5">
@@ -106,6 +160,7 @@ function PersonHome() {
   const pages = workspaceSections(me).find((s) => s.id === "mine")?.pages ?? [];
   return (
     <div className="space-y-6">
+      <WorkspaceSearch me={me} />
       <p className="text-sm text-muted-foreground">{t("workspace.signed_in_as", { email: me.user.email })}</p>
       <div className="grid gap-3">
         {pages.map((p) => {

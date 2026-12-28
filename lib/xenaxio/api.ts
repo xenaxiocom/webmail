@@ -143,6 +143,24 @@ export interface DemoInfo {
   links: { site: string; quote: string; book: string | null; start?: string };
 }
 
+/** Step 167: Home of the administration — how the company stands and what needs the admin. */
+export interface AdminHome {
+  people: { count: number; max: number };
+  /** Employees who still have the password somebody gave them. */
+  temporaryPasswords: { id: string; name: string }[];
+  /** Domains not connected yet (always none in XenRooms). */
+  domains: { id: string; name: string }[];
+  /** This month's AI use as a share of the company's limit; null: off, or the company's own model. */
+  ai: { share: number; state: "ok" | "high" | "used_up" } | null;
+}
+
+/** Step 167: a setting of the platform's catalog; `path` is the page after the language. */
+export interface FoundSetting {
+  id: string;
+  title: string;
+  path: string;
+}
+
 /** Hints of the web client a user can close for good (the platform's list). */
 /** Step 64: also "Don't remind me again" on the install and notification cards. */
 export type DismissableHint = "welcome" | "pwa-install" | "push-prompt";
@@ -1966,6 +1984,9 @@ export const xenaxio = {
   checkHostname: () => request<AdminPortal>("POST", "/api/admin/portal/hostname/check", {}),
   setHostnamePrimary: (primary: boolean) => request<AdminPortal>("POST", "/api/admin/portal/hostname/primary", { primary }),
   removeHostname: () => request<AdminPortal>("DELETE", "/api/admin/portal/hostname"),
+
+  adminHome: () => request<AdminHome>("GET", "/api/admin/home"),
+  searchSettings: (query: string, language: string) => request<{ settings: FoundSetting[] }>("GET", `/api/settings/search?q=${encodeURIComponent(query)}&language=${encodeURIComponent(language)}`),
 
   // Step 28: without an id, the primary domain.
   domains: () => request<{ domains: WorkspaceDomain[]; limits: { maxDomains: number } }>("GET", "/api/admin/domains"),
