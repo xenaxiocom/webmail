@@ -463,7 +463,6 @@
   },
   "workspace": {
     "signed_in_as": "Signed in as {email}",
-    "status_onboarding": "Set-up: mail starts once the DNS records are verified.",
     "password": "Change password",
     "password_desc": "Set a new password for your account",
     "mail_apps_desc": "Set up Outlook, Apple Mail, Thunderbird and your phone",
@@ -504,7 +503,23 @@
     "email_works": "Works on {domain}",
     "email_pending": "{domain} is not connected yet",
     "sign_in_address": "Your team signs in at",
-    "you": "You are signed in as"
+    "you": "You are signed in as",
+    "search": "What do you want to change?",
+    "search_example": "For example: password, logo, new employee",
+    "search_results": "Found",
+    "search_nothing": "Nothing found. Try another word.",
+    "attention": "Needs your attention",
+    "domain_todo": "Until then no email arrives at this address. See what to enter at your domain provider.",
+    "ai_high": "{percent}% of this month's AI limit is used",
+    "ai_high_todo": "At 100% the AI stops until next month. See who uses it most.",
+    "ai_used_up": "This month's AI limit is used up",
+    "ai_used_up_todo": "The AI works again next month. See who uses it most.",
+    "password_one": "{name} still has the temporary password",
+    "password_many": "{count, plural, one {# employee still has the temporary password} other {# employees still have the temporary password}}",
+    "password_todo": "They choose their own when they sign in. Remind them.",
+    "people_of": "{count} of {max}",
+    "ai_month": "AI this month",
+    "ai_share": "{percent}% of the limit"
   },
   "domain": {
     "title": "Domains",

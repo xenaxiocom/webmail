@@ -91,6 +91,9 @@ export const LITE_API_STRING_ALLOWLIST = [
   "/api/auth/logout",
   "/api/onboarding",
   "/api/admin/domain",
+  // Step 167: the administration's Home and its search (workspace page).
+  "/api/admin/home",
+  "/api/settings/search",
   // Step 28: the company's domains (workspace/domain page).
   "/api/admin/domains",
   "/api/admin/users",

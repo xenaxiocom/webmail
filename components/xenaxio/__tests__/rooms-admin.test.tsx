@@ -12,8 +12,8 @@ const me = vi.hoisted(() => ({
     edition: "cloud",
   } as Record<string, unknown> & { user: { role: string }; tenant: { product: string; plan: string | null } },
 }));
-const api = vi.hoisted(() => ({ adminPortal: vi.fn(), roomsPeople: vi.fn(), setUserAi: vi.fn() }));
-vi.mock("next-intl", () => ({ useLocale: () => "de" }));
+const api = vi.hoisted(() => ({ adminHome: vi.fn(async () => ({ people: { count: 3, max: 15 }, temporaryPasswords: [], domains: [], ai: null })), adminPortal: vi.fn(), roomsPeople: vi.fn(), setUserAi: vi.fn() }));
+vi.mock("next-intl", () => ({ useLocale: () => "de", useTranslations: () => Object.assign((key: string) => key, { has: () => false }) }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

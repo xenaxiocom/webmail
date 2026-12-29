@@ -112,6 +112,22 @@ export function workspaceSections(me: Pick<Me, "user" | "tenant">): WorkspaceSec
     .filter((s) => s.pages.length > 0);
 }
 
+const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+
+/** This person's pages whose name in the menu's language has a word starting like the question; for the search on Home. */
+export function workspacePagesNamed(me: Pick<Me, "user" | "tenant">, query: string, t: (key: string) => string): WorkspacePage[] {
+  const asked = fold(query);
+  return workspaceSections(me)
+    .filter((s) => s.id !== "home")
+    .flatMap((s) => s.pages)
+    .filter((p) => ` ${fold(t(p.title))}`.includes(` ${asked}`));
+}
+
+/** Whether this person can open a setting's page: outside the administration always, in it only what the menu has. */
+export function settingInReach(me: Pick<Me, "user" | "tenant">, path: string): boolean {
+  return !path.startsWith("/workspace") || workspaceSections(me).some((s) => s.pages.some((p) => p.path === path));
+}
+
 /** The section and page an address (after the language) belongs to. */
 export function workspacePageAt(pathname: string): { section: WorkspaceSectionId; page: WorkspacePage } | null {
   const path = pathname.split(/[?#]/)[0].replace(/\/+$/, "");
