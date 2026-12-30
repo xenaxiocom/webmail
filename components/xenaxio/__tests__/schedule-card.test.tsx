@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScheduleInfo } from "@/lib/xenaxio/api";
@@ -156,7 +156,7 @@ describe("ScheduleList (step 49)", () => {
   });
 });
 
-describe("ScheduleSettings in Verwaltung → KI (step 50)", () => {
+describe("ScheduleSettings under Limits and models (step 50, 167 D)", () => {
   const value = { enabled: true, sendAllowed: true, maxPerUser: 20, runsPerDay: 24, minIntervalMinutes: 60, caps: { maxPerUser: 50, runsPerDay: 96, minIntervalMinutes: 15 }, active: 3, paused: 1 };
 
   it("saves the company's limits and says how many tasks were paused", async () => {
@@ -173,13 +173,14 @@ describe("ScheduleSettings in Verwaltung → KI (step 50)", () => {
     fireEvent.change(interval, { target: { value: "15" } });
     fireEvent.change(screen.getByLabelText("Aufgaben pro Person"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText("Läufe pro Tag und Person"), { target: { value: "48" } });
-    fireEvent.click(screen.getByLabelText(/^Selbst senden erlauben/));
     await act(async () => fireEvent.click(screen.getByText("Speichern")));
-    expect(save).toHaveBeenCalledWith({ enabled: true, sendAllowed: false, maxPerUser: 5, runsPerDay: 48, minIntervalMinutes: 15 });
+    expect(save).toHaveBeenCalledWith({ enabled: true, sendAllowed: true, maxPerUser: 5, runsPerDay: 48, minIntervalMinutes: 15 });
     expect(screen.getByText("Gespeichert. Pausiert, weil sie nicht mehr in die Grenzen passen: 2.")).toBeTruthy();
     expect(saved).toHaveBeenCalled();
-    // Off: the other settings wait until it is on again.
-    fireEvent.click(screen.getByLabelText(/^Geplante Aufgaben erlauben/));
+    // Off (a switch on the AI page): the numbers wait until it is on again.
+    cleanup();
+    render(<ScheduleSettings value={{ ...value, enabled: false }} onSaved={saved} />);
+    expect(screen.getByText(/Aufgaben nach Zeitplan sind ausgeschaltet/)).toBeTruthy();
     expect((screen.getByLabelText("Aufgaben pro Person") as HTMLInputElement).disabled).toBe(true);
   });
 });

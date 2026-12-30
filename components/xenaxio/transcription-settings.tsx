@@ -1,6 +1,6 @@
 "use client";
 
-// Step 86: in "Verwaltung → KI" the admin chooses how audio files in Files are
+// Step 86: in "Limits and models" the admin chooses how audio files in Files are
 // transcribed: the platform's speech model (Mistral Voxtral, EU), a speech model
 // on the company's own server (the connection of its own model), or not at all.
 // Step 90, part E: or the company's own speech server with its own connection

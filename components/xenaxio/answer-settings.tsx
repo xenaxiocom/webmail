@@ -1,6 +1,6 @@
 "use client";
 
-// Step 83: in "Verwaltung → KI" the company's admin sets how far the assistant
+// Step 83: in "Limits and models" the company's admin sets how far the assistant
 // may go in one answer (steps and input tokens), within the platform's ceilings.
 // The limits apply on the Xenacore engine; "Weiter" picks up after a limit.
 import { type FormEvent, useState } from "react";

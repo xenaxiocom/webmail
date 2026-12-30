@@ -76,6 +76,7 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     id: "advanced",
     pages: [
       { path: "/workspace/email-api", title: "emailApi.title" },
+      { path: "/workspace/ai/limits", title: "aiadmin.limits_title", ai: true },
       { path: "/workspace/ai/tools", title: "external.admin_title", ai: true },
       { path: "/workspace/ai/own-model", title: "ownmodel.title", ai: true },
       { path: "/workspace/ai/helpers", title: "helpers.title", ai: true },
