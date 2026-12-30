@@ -165,7 +165,7 @@ export function Notice({ kind, children }: { kind: "error" | "success" | "info";
       className={cn(
         "flex gap-2 rounded-md border px-3 py-2 text-sm",
         kind === "error" && "border-destructive/40 bg-destructive/10 text-destructive",
-        kind === "success" && "border-green-600/30 bg-green-600/10 text-green-700 dark:text-green-400",
+        kind === "success" && "border-success/40 bg-success/10 text-foreground",
         kind === "info" && "border-border bg-muted text-foreground",
       )}
     >

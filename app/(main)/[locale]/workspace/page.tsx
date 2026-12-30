@@ -28,7 +28,7 @@ const MINE: Record<string, { icon: AppIcon; description: string }> = {
 /** What admins come for most, per product. */
 const OFTEN: Record<"workspace" | "rooms", { path: string; icon: AppIcon; label: string }[]> = {
   workspace: [
-    { path: "/workspace/users", icon: UserPlus, label: "wshome.add_employee" },
+    { path: "/workspace/users?add=1", icon: UserPlus, label: "wshome.add_employee" },
     { path: "/workspace/shared-mailboxes", icon: Inbox, label: "wshome.add_shared" },
     { path: "/workspace/appearance", icon: Palette, label: "wshome.change_look" },
     { path: "/workspace/audit", icon: FileText, label: "wshome.who_did_what" },
@@ -67,7 +67,7 @@ function attention(data: HomeData, t: ReturnType<typeof useXT>): { key: string; 
     ...(data.ai?.state === "used_up" ? [{ key: "ai", href: "/workspace/ai", title: t("wshome.ai_used_up"), text: t("wshome.ai_used_up_todo") }] : []),
     ...(data.ai?.state === "high" ? [{ key: "ai", href: "/workspace/ai", title: t("wshome.ai_high", { percent: percent(data.ai.share) }), text: t("wshome.ai_high_todo") }] : []),
     ...(waiting.length
-      ? [{ key: "passwords", href: "/workspace/users", title: waiting.length === 1 ? t("wshome.password_one", { name: waiting[0].name }) : t("wshome.password_many", { count: waiting.length }), text: t("wshome.password_todo") }]
+      ? [{ key: "passwords", href: waiting.length === 1 ? `/workspace/users?person=${waiting[0].id}` : "/workspace/users", title: waiting.length === 1 ? t("wshome.password_one", { name: waiting[0].name }) : t("wshome.password_many", { count: waiting.length }), text: t("wshome.password_todo") }]
       : []),
   ];
 }
