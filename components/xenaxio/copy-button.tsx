@@ -23,7 +23,7 @@ export function CopyButton({ value }: { value: string }) {
       className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground shrink-0"
       aria-label={t("common.copy")}
     >
-      {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
+      {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
       <span>{copied ? t("common.copied") : t("common.copy")}</span>
     </button>
   );

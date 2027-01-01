@@ -11,9 +11,9 @@ function CheckLine({ ok, warn, label, hint }: { ok: boolean; warn?: boolean; lab
   return (
     <li className="flex items-start gap-2 text-sm">
       {ok ? (
-        <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400" aria-hidden />
+        <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
       ) : (
-        <X className={cn("mt-0.5 h-4 w-4 shrink-0", warn ? "text-amber-600 dark:text-amber-400" : "text-destructive")} aria-hidden />
+        <X className={cn("mt-0.5 h-4 w-4 shrink-0", warn ? "text-warning" : "text-destructive")} aria-hidden />
       )}
       <span>
         {label}
@@ -29,7 +29,7 @@ export function CustomModelCheckResult({ check, model }: { check: CustomModelChe
   const status = check.status ?? "";
   return (
     <div className="space-y-2 rounded-md border border-border p-3">
-      <p className={cn("text-sm font-medium", check.ok ? "text-green-700 dark:text-green-400" : "text-destructive")}>
+      <p className={cn("text-sm font-medium", check.ok ? "text-foreground" : "text-destructive")}>
         {check.ok ? t("aiadmin.check_ok") : t("aiadmin.check_failed")}
       </p>
       {check.error && <p className="text-sm">{t(`aiadmin.check_error_${check.error}`, { status })}</p>}

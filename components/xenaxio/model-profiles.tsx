@@ -1,6 +1,6 @@
 "use client";
 
-// Step 84: in "Verwaltung → KI" the admin picks a model for each profile —
+// Step 84: in "Limits and models" the admin picks a model for each profile —
 // fast (short answers, sorting), vision (scans, photos), smart (checking,
 // letters, long tasks). Flows and agents ask for a profile; unset is the
 // company's model.

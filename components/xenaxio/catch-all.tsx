@@ -69,8 +69,8 @@ export function CatchAllSettings({ domain, domainId }: { domain: string; domainI
     </option>
   ));
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-      <h2 className="font-medium">{t("domain.catchall_title")}</h2>
+    <section className="space-y-3">
+      <h3 className="font-medium">{t("domain.catchall_title")}</h3>
       <label className="flex items-start gap-2 text-sm">
         <input
           type="checkbox"

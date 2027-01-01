@@ -1,9 +1,11 @@
 "use client";
 
-// Step 50: in "Verwaltung → KI" the company's admin sets how the assistant's
-// scheduled tasks may be used: on or off, sending mail, how many per person,
-// runs per day and how often at most, within the platform's ceilings.
+// Step 50: the company's admin sets how the assistant's scheduled tasks may be
+// used: how many per person, runs per day and how often at most, within the
+// platform's ceilings. Step 167 D: this form is under "Limits and models"; on or
+// off and sending mail are switches on the AI page (ai-overview.tsx).
 import { type FormEvent, useState } from "react";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/xenaxio/ui";
 import { errorText, type ScheduleSettings as Settings, type ScheduleSettingsInfo, xenaxio } from "@/lib/xenaxio/api";
@@ -16,18 +18,6 @@ export function intervalLabel(minutes: number, t: (key: string, values?: Record<
   if (minutes >= 1440) return t("aiadmin.schedules_interval_day");
   if (minutes >= 60) return t("aiadmin.schedules_interval_hours", { n: minutes / 60 });
   return t("aiadmin.schedules_interval_minutes", { n: minutes });
-}
-
-function Switch({ id, label, hint, checked, disabled, onChange }: { id: string; label: string; hint: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <label htmlFor={id} className="flex cursor-pointer items-start gap-3">
-      <input id={id} type="checkbox" className="mt-1 h-4 w-4" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span className="space-y-0.5">
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-xs text-muted-foreground">{hint}</span>
-      </span>
-    </label>
-  );
 }
 
 export function NumberField({ id, label, hint, value, min, max, disabled, onChange }: { id: string; label: string; hint: string; value: number; min: number; max: number; disabled?: boolean; onChange: (n: number) => void }) {
@@ -56,16 +46,14 @@ export function NumberField({ id, label, hint, value, min, max, disabled, onChan
 
 export function ScheduleSettings({ value, onSaved }: { value: ScheduleSettingsInfo; onSaved: () => Promise<void> }) {
   const t = useXT();
-  const [form, setForm] = useState<Settings>({
-    enabled: value.enabled,
-    sendAllowed: value.sendAllowed,
+  const [form, setForm] = useState<Omit<Settings, "enabled" | "sendAllowed">>({
     maxPerUser: value.maxPerUser,
     runsPerDay: value.runsPerDay,
     minIntervalMinutes: value.minIntervalMinutes,
   });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
-  const set = (change: Partial<Settings>) => setForm((f) => ({ ...f, ...change }));
+  const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
   const caps = value.caps;
   const intervals = INTERVALS.filter((m) => m >= caps.minIntervalMinutes);
 
@@ -74,7 +62,7 @@ export function ScheduleSettings({ value, onSaved }: { value: ScheduleSettingsIn
     setBusy(true);
     setMessage(null);
     try {
-      const res = await xenaxio.saveScheduleSettings(form);
+      const res = await xenaxio.saveScheduleSettings({ enabled: value.enabled, sendAllowed: value.sendAllowed, ...form });
       setMessage({ kind: "success", text: res.paused > 0 ? t("aiadmin.schedules_saved_paused", { count: res.paused }) : t("aiadmin.saved") });
       await onSaved();
     } catch (err) {
@@ -94,15 +82,14 @@ export function ScheduleSettings({ value, onSaved }: { value: ScheduleSettingsIn
         <p className="text-xs text-muted-foreground">{t("aiadmin.schedules_count", { active: value.active, paused: value.paused })}</p>
       </div>
       <form onSubmit={save} className="space-y-4">
-        <Switch id="ai-schedules-enabled" label={t("aiadmin.schedules_enabled")} hint={t("aiadmin.schedules_enabled_hint")} checked={form.enabled} disabled={busy} onChange={(enabled) => set({ enabled })} />
-        <Switch
-          id="ai-schedules-send"
-          label={t("aiadmin.schedules_send")}
-          hint={t("aiadmin.schedules_send_hint")}
-          checked={form.sendAllowed}
-          disabled={busy || !form.enabled}
-          onChange={(sendAllowed) => set({ sendAllowed })}
-        />
+        {!value.enabled && (
+          <Notice kind="info">
+            {t("aiadmin.schedules_off")}{" "}
+            <Link href="/workspace/ai" className="underline underline-offset-4">
+              {t("aiadmin.can_title")}
+            </Link>
+          </Notice>
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <NumberField
             id="ai-schedules-max"
@@ -111,7 +98,7 @@ export function ScheduleSettings({ value, onSaved }: { value: ScheduleSettingsIn
             value={form.maxPerUser}
             min={0}
             max={caps.maxPerUser}
-            disabled={busy || !form.enabled}
+            disabled={busy || !value.enabled}
             onChange={(maxPerUser) => set({ maxPerUser })}
           />
           <NumberField
@@ -121,7 +108,7 @@ export function ScheduleSettings({ value, onSaved }: { value: ScheduleSettingsIn
             value={form.runsPerDay}
             min={1}
             max={caps.runsPerDay}
-            disabled={busy || !form.enabled}
+            disabled={busy || !value.enabled}
             onChange={(runsPerDay) => set({ runsPerDay })}
           />
           <div className="space-y-1">
@@ -132,7 +119,7 @@ export function ScheduleSettings({ value, onSaved }: { value: ScheduleSettingsIn
               id="ai-schedules-interval"
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               value={form.minIntervalMinutes}
-              disabled={busy || !form.enabled}
+              disabled={busy || !value.enabled}
               onChange={(e) => set({ minIntervalMinutes: Number(e.target.value) })}
             >
               {intervals.map((m) => (

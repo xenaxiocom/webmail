@@ -69,12 +69,12 @@ export function CustomModelList({ custom, platformConfigured, onChanged }: { cus
               <span className="min-w-0 flex-1 truncate font-mono text-sm">{m.name}</span>
               <button
                 type="button"
-                className={cn("inline-flex items-center gap-1 text-xs", ok ? "text-green-700 dark:text-green-400" : m.check ? "text-destructive" : "text-muted-foreground")}
+                className={cn("inline-flex items-center gap-1 text-xs", ok ? "text-foreground" : m.check ? "text-destructive" : "text-muted-foreground")}
                 onClick={() => setShown(shown === m.name ? null : m.name)}
                 disabled={!m.check}
                 aria-expanded={shown === m.name}
               >
-                {ok ? <Check className="h-3.5 w-3.5" aria-hidden /> : m.check ? <X className="h-3.5 w-3.5" aria-hidden /> : null}
+                {ok ? <Check className="h-3.5 w-3.5 text-success" aria-hidden /> : m.check ? <X className="h-3.5 w-3.5" aria-hidden /> : null}
                 {ok ? t("aiadmin.model_checked_ok") : m.check ? t("aiadmin.model_checked_failed") : t("aiadmin.model_unchecked")}
               </button>
               <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => act(`test:${m.name}`, async () => {
